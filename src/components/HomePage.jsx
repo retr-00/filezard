@@ -186,8 +186,8 @@ export default function HomePage({ onSelectTool }) {
       {/* Ad Banner — between tabs and tools grid */}
       <Box sx={{ bgcolor: '#fff', pb: 1 }}>
         <AdBanner
-          slot="YOUR_AD_SLOT_ID_1"
-          format="horizontal"
+          slot="4024544174"
+          format="auto"
           sx={{ my: 0, py: 2, px: { xs: 2, md: 4 } }}
         />
       </Box>
@@ -220,8 +220,8 @@ export default function HomePage({ onSelectTool }) {
             </Divider>
             {/* Ad Banner — between image & PDF sections */}
             <AdBanner
-              slot="YOUR_AD_SLOT_ID_2"
-              format="horizontal"
+              slot="4587321382"
+              format="auto"
               sx={{ my: 1 }}
             />
           </Box>

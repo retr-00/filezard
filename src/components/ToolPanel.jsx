@@ -95,7 +95,7 @@ export default function ToolPanel({ tool, onBack }) {
 
         {/* Ad Banner — after the tool, before the user scrolls away */}
         <AdBanner
-          slot="YOUR_AD_SLOT_ID_3"
+          slot="3721291846"
           format="auto"
           sx={{ mt: 4 }}
         />
