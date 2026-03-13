@@ -11,6 +11,7 @@ import DevicesIcon from '@mui/icons-material/Devices'
 import BoltIcon from '@mui/icons-material/Bolt'
 import MoneyOffIcon from '@mui/icons-material/MoneyOff'
 import { toolCategories, getToolColor } from './Sidebar'
+import AdBanner from './AdBanner'
 
 const TABS = [
   { id: 'all', label: 'All Tools', icon: null },
@@ -182,6 +183,15 @@ export default function HomePage({ onSelectTool }) {
         </Paper>
       </Box>
 
+      {/* Ad Banner — between tabs and tools grid */}
+      <Box sx={{ bgcolor: '#fff', pb: 1 }}>
+        <AdBanner
+          slot="YOUR_AD_SLOT_ID_1"
+          format="horizontal"
+          sx={{ my: 0, py: 2, px: { xs: 2, md: 4 } }}
+        />
+      </Box>
+
       {/* Tools Grid */}
       <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
         {/* Image Tools Section */}
@@ -204,9 +214,17 @@ export default function HomePage({ onSelectTool }) {
         )}
 
         {showImage && showPdf && (
-          <Divider sx={{ mb: 4 }}>
-            <Chip label="PDF Tools Below" size="small" sx={{ color: '#999', fontWeight: 500 }} />
-          </Divider>
+          <Box sx={{ mb: 4 }}>
+            <Divider sx={{ mb: 3 }}>
+              <Chip label="PDF Tools Below" size="small" sx={{ color: '#999', fontWeight: 500 }} />
+            </Divider>
+            {/* Ad Banner — between image & PDF sections */}
+            <AdBanner
+              slot="YOUR_AD_SLOT_ID_2"
+              format="horizontal"
+              sx={{ my: 1 }}
+            />
+          </Box>
         )}
 
         {/* PDF Tools Section */}

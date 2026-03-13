@@ -2,6 +2,7 @@ import React from 'react'
 import { Box, Container, Typography, Button, Avatar } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import { getToolColor } from './Sidebar'
+import AdBanner from './AdBanner'
 
 import ResizeTool from '../tools/image/ResizeTool'
 import CompressTool from '../tools/image/CompressTool'
@@ -91,6 +92,13 @@ export default function ToolPanel({ tool, onBack }) {
       {/* Tool Content */}
       <Container maxWidth="md" sx={{ py: { xs: 4, md: 6 } }}>
         {ToolComponent ? <ToolComponent /> : <Typography color="text.secondary">Tool not found</Typography>}
+
+        {/* Ad Banner — after the tool, before the user scrolls away */}
+        <AdBanner
+          slot="YOUR_AD_SLOT_ID_3"
+          format="auto"
+          sx={{ mt: 4 }}
+        />
       </Container>
     </Box>
   )
