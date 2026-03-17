@@ -183,14 +183,16 @@ export default function HomePage({ onSelectTool }) {
         </Paper>
       </Box>
 
-      {/* Ad Banner — between tabs and tools grid */}
-      <Box sx={{ bgcolor: '#fff', pb: 1 }}>
-        <AdBanner
-          slot="4024544174"
-          format="auto"
-          sx={{ my: 0, py: 2, px: { xs: 2, md: 4 } }}
-        />
-      </Box>
+      {/* Ad Banner — between tabs and tools grid (only show if tools exist) */}
+      {(showImage || showPdf) && (
+        <Box sx={{ bgcolor: '#fff', pb: 1 }}>
+          <AdBanner
+            slot="4024544174"
+            format="auto"
+            sx={{ my: 0, py: 2, px: { xs: 2, md: 4 } }}
+          />
+        </Box>
+      )}
 
       {/* Tools Grid */}
       <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>

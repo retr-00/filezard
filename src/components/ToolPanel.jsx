@@ -93,12 +93,14 @@ export default function ToolPanel({ tool, onBack }) {
       <Container maxWidth="md" sx={{ py: { xs: 4, md: 6 } }}>
         {ToolComponent ? <ToolComponent /> : <Typography color="text.secondary">Tool not found</Typography>}
 
-        {/* Ad Banner — after the tool, before the user scrolls away */}
-        <AdBanner
-          slot="3721291846"
-          format="auto"
-          sx={{ mt: 4 }}
-        />
+        {/* Ad Banner — only show if tool is valid (AdSense policy: no ads on error/empty pages) */}
+        {ToolComponent && (
+          <AdBanner
+            slot="3721291846"
+            format="auto"
+            sx={{ mt: 4 }}
+          />
+        )}
       </Container>
     </Box>
   )
