@@ -10,6 +10,9 @@ import LockIcon from '@mui/icons-material/Lock'
 import DevicesIcon from '@mui/icons-material/Devices'
 import BoltIcon from '@mui/icons-material/Bolt'
 import MoneyOffIcon from '@mui/icons-material/MoneyOff'
+import CloudOffIcon from '@mui/icons-material/CloudOff'
+import TouchAppIcon from '@mui/icons-material/TouchApp'
+import FileDownloadIcon from '@mui/icons-material/FileDownload'
 import { toolCategories, getToolColor } from './Sidebar'
 import AdBanner from './AdBanner'
 
@@ -183,16 +186,7 @@ export default function HomePage({ onSelectTool }) {
         </Paper>
       </Box>
 
-      {/* Ad Banner — between tabs and tools grid (only show if tools exist) */}
-      {(showImage || showPdf) && (
-        <Box sx={{ bgcolor: '#fff', pb: 1 }}>
-          <AdBanner
-            slot="4024544174"
-            format="auto"
-            sx={{ my: 0, py: 2, px: { xs: 2, md: 4 } }}
-          />
-        </Box>
-      )}
+      {/* Ad unit removed — was in a thin-content zone (AdSense policy) */}
 
       {/* Tools Grid */}
       <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
@@ -220,7 +214,44 @@ export default function HomePage({ onSelectTool }) {
             <Divider sx={{ mb: 3 }}>
               <Chip label="PDF Tools Below" size="small" sx={{ color: '#999', fontWeight: 500 }} />
             </Divider>
-            {/* Ad Banner — between image & PDF sections */}
+
+            {/* ── How It Works — publisher content surrounding the ad ── */}
+            <Box
+              sx={{
+                bgcolor: '#f9fafb', borderRadius: 3, p: { xs: 3, md: 4 },
+                border: '1px solid #eee', mb: 3,
+              }}
+            >
+              <Typography variant="h6" fontWeight={700} color="text.primary" sx={{ mb: 2, textAlign: 'center' }}>
+                How Filezard Works
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mb: 3, maxWidth: 560, mx: 'auto', lineHeight: 1.7 }}>
+                Filezard processes every file entirely in your browser using JavaScript — nothing is ever uploaded to a server.
+                Pick a tool, drop your file in, and download the result in seconds.
+              </Typography>
+
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 2, md: 4 } }}>
+                {[
+                  { icon: <TouchAppIcon sx={{ fontSize: 28, color: '#4a90d9' }} />, title: '1. Choose a Tool', text: 'Browse 22 free tools for images and PDFs above.' },
+                  { icon: <CloudOffIcon sx={{ fontSize: 28, color: '#27ae60' }} />, title: '2. Add Your File', text: 'Drag & drop or click to upload — files stay on your device.' },
+                  { icon: <FileDownloadIcon sx={{ fontSize: 28, color: '#e5322d' }} />, title: '3. Download', text: 'Get your processed file instantly. No sign-up, no limits.' },
+                ].map(({ icon, title, text }) => (
+                  <Box key={title} sx={{ textAlign: 'center', maxWidth: 180 }}>
+                    <Avatar sx={{ width: 52, height: 52, bgcolor: '#fff', border: '1px solid #eee', mx: 'auto', mb: 1 }}>
+                      {icon}
+                    </Avatar>
+                    <Typography variant="subtitle2" fontWeight={700} color="text.primary" gutterBottom>
+                      {title}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.5 }}>
+                      {text}
+                    </Typography>
+                  </Box>
+                ))}
+              </Box>
+            </Box>
+
+            {/* Ad Banner — now surrounded by publisher content */}
             <AdBanner
               slot="4587321382"
               format="auto"
