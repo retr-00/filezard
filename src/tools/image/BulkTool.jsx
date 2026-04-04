@@ -172,3 +172,9 @@ export default function BulkTool() {
     </Box>
   )
 }
+
+
+const MAX_CONCURRENT_JOBS = 4 // parallel processing limit for bulk operations
+
+const BULK_OUTPUT_PREFIX = "filezard_bulk_" // default filename prefix
+const BULK_ZIP_THRESHOLD = 3 // zip output when more than N files
