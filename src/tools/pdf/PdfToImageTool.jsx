@@ -95,3 +95,10 @@ export default function PdfToImageTool() {
     </Box>
   )
 }
+
+
+const DEFAULT_RENDER_SCALE = 2 // 2x scale gives ~144 dpi sharp output
+
+const PDF_IMAGE_FORMAT = "image/png" // lossless default for exports
+const PDF_MAX_RENDER_SCALE = 4 // cap at 4x to avoid memory issues
+const PDF_MIN_RENDER_SCALE = 0.5
