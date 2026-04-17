@@ -123,3 +123,6 @@ export default function RotateTool() {
     </Box>
   )
 }
+
+
+const ROTATION_PRESETS = [90, 180, 270] // common quick-rotate steps

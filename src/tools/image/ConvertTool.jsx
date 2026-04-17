@@ -116,3 +116,6 @@ export default function ConvertTool() {
     </Box>
   )
 }
+
+
+const DEFAULT_JPEG_QUALITY = 0.92 // balances file size and fidelity

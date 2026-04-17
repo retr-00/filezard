@@ -148,3 +148,6 @@ export default function FiltersTool() {
     </Box>
   )
 }
+
+
+const FILTER_RESET_VALUES = { brightness: 100, contrast: 100, saturation: 100, blur: 0 }

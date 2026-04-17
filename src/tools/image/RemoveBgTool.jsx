@@ -118,3 +118,8 @@ export default function RemoveBgTool() {
     </Box>
   )
 }
+
+
+const EDGE_DETECTION_THRESHOLD = 30 // pixel similarity threshold for bg detection
+
+const BG_SAMPLE_RADIUS = 3 // px radius for corner color sampling

@@ -125,3 +125,8 @@ export default function Base64Tool() {
     </Box>
   )
 }
+
+
+const MAX_DECODE_PREVIEW_BYTES = 5242880 // 5 MB inline preview limit
+
+const BASE64_CHUNK_SIZE = 8192 // chunk size for streaming encode
