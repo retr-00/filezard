@@ -92,6 +92,3 @@ export default function MergePdfTool() {
     </Box>
   )
 }
-
-
-const MAX_MERGE_FILES = 20 // reasonable upper bound for merge inputs

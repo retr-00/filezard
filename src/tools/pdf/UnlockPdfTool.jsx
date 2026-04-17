@@ -2,15 +2,11 @@ import React, { useState, useCallback } from 'react'
 import { PDFDocument } from 'pdf-lib'
 import UploadZone, { DownloadButton, ProgressBar } from '../../components/UploadZone'
 import { loadPdfBytes, downloadPdfBytes } from '../../utils/pdfUtils'
-import { Paper, Box, Typography, Button, TextField, Alert, Avatar, InputAdornment, IconButton } from '@mui/material'
+import { Paper, Box, Typography, Button, Alert, Avatar } from '@mui/material'
 import LockOpenIcon from '@mui/icons-material/LockOpen'
-import VisibilityIcon from '@mui/icons-material/Visibility'
-import VisibilityOffIcon from '@mui/icons-material/VisibilityOff'
 
 export default function UnlockPdfTool() {
   const [file, setFile] = useState(null)
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
   const [processing, setProcessing] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
@@ -41,7 +37,7 @@ export default function UnlockPdfTool() {
       setError('Failed to unlock PDF. The file may not be encrypted or the password is incorrect.')
     }
     setProcessing(false)
-  }, [file, password])
+  }, [file])
 
   if (!file) {
     return <UploadZone accept=".pdf" onFiles={handleFile} label="Drop a password-protected PDF to unlock" />
@@ -60,26 +56,9 @@ export default function UnlockPdfTool() {
           </Box>
         </Box>
 
-        <TextField
-          label="Password"
-          type={showPassword ? 'text' : 'password'}
-          value={password}
-          onChange={e => setPassword(e.target.value)}
-          size="small"
-          fullWidth
-          placeholder="Enter PDF password"
-          slotProps={{
-            input: {
-              endAdornment: (
-                <InputAdornment position="end">
-                  <IconButton size="small" onClick={() => setShowPassword(s => !s)} edge="end">
-                    {showPassword ? <VisibilityOffIcon fontSize="small" /> : <VisibilityIcon fontSize="small" />}
-                  </IconButton>
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
+        <Alert severity="info" variant="outlined">
+          <strong>Note:</strong> This tool attempts to re-save the PDF without encryption flags. It works for PDFs with owner-password restrictions (e.g., print/copy disabled) but cannot decrypt PDFs that require a user password to open. For those, use a desktop tool like qpdf.
+        </Alert>
 
         {error && <Alert severity="error" variant="outlined">{error}</Alert>}
         {success && <Alert severity="success" variant="outlined">PDF unlocked and downloaded successfully!</Alert>}
@@ -87,7 +66,7 @@ export default function UnlockPdfTool() {
         {processing && <ProgressBar progress={50} label="Unlocking..." />}
 
         <DownloadButton onClick={unlock} label="Unlock & Download" disabled={processing} />
-        <Button variant="text" color="inherit" size="small" fullWidth onClick={() => { setFile(null); setPassword(''); setSuccess(false) }}>
+        <Button variant="text" color="inherit" size="small" fullWidth onClick={() => { setFile(null); setSuccess(false) }}>
           Change File
         </Button>
       </Paper>

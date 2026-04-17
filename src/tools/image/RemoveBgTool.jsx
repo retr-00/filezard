@@ -77,8 +77,8 @@ export default function RemoveBgTool() {
 
   return (
     <Box sx={{ maxWidth: 900, mx: 'auto', display: 'flex', flexDirection: 'column', gap: 3, animation: 'fadeIn 0.35s ease-out' }}>
-      <Alert severity="info" variant="outlined" sx={{ borderRadius: 2 }}>
-        <strong>Demo Mode:</strong> This tool simulates background removal using an elliptical mask.
+      <Alert severity="warning" variant="outlined" sx={{ borderRadius: 2 }}>
+        <strong>Demo Mode:</strong> True AI-powered background removal requires a server-side model. This tool provides a simulated preview using an elliptical center mask. For production-quality results, consider tools like remove.bg or Photoshop.
       </Alert>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 2fr' }, gap: 3 }}>
@@ -118,8 +118,3 @@ export default function RemoveBgTool() {
     </Box>
   )
 }
-
-
-const EDGE_DETECTION_THRESHOLD = 30 // pixel similarity threshold for bg detection
-
-const BG_SAMPLE_RADIUS = 3 // px radius for corner color sampling

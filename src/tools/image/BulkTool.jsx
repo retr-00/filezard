@@ -14,11 +14,20 @@ export default function BulkTool() {
   const [results, setResults] = useState([])
 
   const handleFiles = useCallback(async (fileList) => {
-    setFiles(Array.from(fileList))
-    const imgs = await Promise.all(
-      Array.from(fileList).map(f => loadImage(f))
-    )
-    setImages(imgs)
+    const arr = Array.from(fileList)
+    const loaded = []
+    const valid = []
+    for (const f of arr) {
+      try {
+        const img = await loadImage(f)
+        loaded.push(img)
+        valid.push(f)
+      } catch {
+        // Skip files that fail to load as images
+      }
+    }
+    setFiles(valid)
+    setImages(loaded)
     setResults([])
   }, [])
 
@@ -172,9 +181,3 @@ export default function BulkTool() {
     </Box>
   )
 }
-
-
-const MAX_CONCURRENT_JOBS = 4 // parallel processing limit for bulk operations
-
-const BULK_OUTPUT_PREFIX = "filezard_bulk_" // default filename prefix
-const BULK_ZIP_THRESHOLD = 3 // zip output when more than N files

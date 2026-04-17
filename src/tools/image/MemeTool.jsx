@@ -114,6 +114,3 @@ export default function MemeTool() {
     </Box>
   )
 }
-
-
-const TEXT_STROKE_WIDTH = 2 // outline width for meme text readability

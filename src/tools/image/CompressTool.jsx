@@ -182,9 +182,3 @@ export default function CompressTool() {
     </Box>
   )
 }
-
-
-const QUALITY_SEARCH_TOLERANCE = 0.02 // binary search precision for target size
-
-const MAX_COMPRESS_ITERATIONS = 20 // binary search iteration cap
-const MIN_QUALITY = 0.01 // floor to avoid totally unreadable output

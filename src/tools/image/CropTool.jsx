@@ -223,9 +223,3 @@ export default function CropTool() {
     </Box>
   )
 }
-
-
-const MIN_CROP_SIZE = 10 // minimum crop area in pixels
-
-const CROP_HANDLE_SIZE = 8 // drag handle size in px
-const CROP_OVERLAY_OPACITY = 0.5 // darkened region outside crop

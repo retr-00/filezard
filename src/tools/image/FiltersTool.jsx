@@ -41,7 +41,7 @@ export default function FiltersTool() {
 
       const filterStr = [
         `brightness(${filters.brightness}%)`,
-        `contrast(${filters.contrast + filters.sharpen}%)`,
+        `contrast(${filters.contrast}%)`,
         `saturate(${filters.saturation}%)`,
         `blur(${filters.blur}px)`,
         `hue-rotate(${filters.hueRotate}deg)`,
@@ -80,7 +80,7 @@ export default function FiltersTool() {
     const ctx = canvas.getContext('2d')
     ctx.filter = [
       `brightness(${filters.brightness}%)`,
-      `contrast(${filters.contrast + filters.sharpen}%)`,
+      `contrast(${filters.contrast}%)`,
       `saturate(${filters.saturation}%)`,
       `blur(${filters.blur}px)`,
       `hue-rotate(${filters.hueRotate}deg)`,
@@ -126,6 +126,7 @@ export default function FiltersTool() {
           <Slider label="Hue Rotate" value={filters.hueRotate} onChange={v => updateFilter('hueRotate', v)} min={0} max={360} suffix="°" />
           <Slider label="Sepia" value={filters.sepia} onChange={v => updateFilter('sepia', v)} min={0} max={100} suffix="%" />
           <Slider label="Grayscale" value={filters.grayscale} onChange={v => updateFilter('grayscale', v)} min={0} max={100} suffix="%" />
+          <Slider label="Invert" value={filters.invert} onChange={v => updateFilter('invert', v)} min={0} max={100} suffix="%" />
 
           <Box sx={{ display: 'flex', gap: 1, pt: 1 }}>
             <Button fullWidth variant="outlined" onClick={resetFilters}
@@ -147,6 +148,3 @@ export default function FiltersTool() {
     </Box>
   )
 }
-
-
-const FILTER_RESET_VALUES = { brightness: 100, contrast: 100, saturation: 100, blur: 0 }

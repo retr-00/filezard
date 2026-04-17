@@ -57,8 +57,8 @@ export default function ProtectPdfTool() {
           </Box>
         </Box>
 
-        <Alert severity="info" variant="outlined">
-          <strong>Note:</strong> Full PDF encryption requires a server-side library. This demonstrates the protection workflow and saves the PDF with metadata markers.
+        <Alert severity="warning" variant="outlined">
+          <strong>Limitation:</strong> Browser-based PDF encryption is not supported by the underlying library (pdf-lib). This tool adds metadata markers to your PDF but does not apply true password encryption. For full AES encryption, use a desktop application such as Adobe Acrobat or a command-line tool like qpdf.
         </Alert>
 
         <TextField
@@ -94,7 +94,7 @@ export default function ProtectPdfTool() {
 
         {error && <Alert severity="error" variant="outlined">{error}</Alert>}
 
-        {processing && <ProgressBar progress={60} label="Protecting..." />}
+        {processing && <ProgressBar progress={80} label="Processing..." />}
 
         <DownloadButton onClick={protect} label="Protect & Download" disabled={processing || !password} />
         <Button variant="text" color="inherit" size="small" fullWidth onClick={() => { setFile(null); setPassword(''); setConfirmPassword('') }}>

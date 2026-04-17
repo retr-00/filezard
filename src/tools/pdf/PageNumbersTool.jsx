@@ -129,6 +129,3 @@ export default function PageNumbersTool() {
     </Box>
   )
 }
-
-
-const DEFAULT_PAGE_NUM_SIZE = 12 // page number font size in points

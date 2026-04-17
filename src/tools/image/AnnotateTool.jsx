@@ -247,6 +247,3 @@ export default function AnnotateTool() {
     </Box>
   )
 }
-
-
-const DEFAULT_STROKE_COLOR = "#ef4444" // annotation default pen color

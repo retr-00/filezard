@@ -168,10 +168,3 @@ export default function WatermarkTool() {
     </Box>
   )
 }
-
-
-const DEFAULT_FONT_SIZE = 36 // watermark font size in points
-
-const WATERMARK_PADDING = 16 // edge padding so text is never clipped
-const MAX_WATERMARK_OPACITY = 1
-const MIN_WATERMARK_OPACITY = 0.05

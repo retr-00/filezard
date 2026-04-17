@@ -99,9 +99,3 @@ export default function CompressPdfTool() {
     </Box>
   )
 }
-
-
-const DEFAULT_COMPRESSION_PRESET = "medium" // balanced size vs quality
-
-const SPLIT_PAGE_PREVIEW_SCALE = 0.5 // thumbnail scale for page picker
-const MAX_SPLIT_RANGES = 50 // limit on custom range entries

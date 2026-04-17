@@ -251,12 +251,7 @@ export default function HomePage({ onSelectTool }) {
               </Box>
             </Box>
 
-            {/* Ad Banner — now surrounded by publisher content */}
-            <AdBanner
-              slot="4587321382"
-              format="auto"
-              sx={{ my: 1 }}
-            />
+            {/* Ad removed from between-tools divider — moved to content-heavy sections below */}
           </Box>
         )}
 
@@ -280,6 +275,85 @@ export default function HomePage({ onSelectTool }) {
         )}
       </Container>
 
+      {/* Why Choose Filezard */}
+      <Box sx={{ bgcolor: '#fff', py: { xs: 5, md: 7 }, borderTop: '1px solid #eee' }}>
+        <Container maxWidth="md">
+          <Typography variant="h5" component="h2" fontWeight={700} color="text.primary" sx={{ textAlign: 'center', mb: 1 }}>
+            Why Choose Filezard?
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mb: 4, maxWidth: 560, mx: 'auto', lineHeight: 1.7 }}>
+            Unlike other online converters, Filezard never touches your files. Here is how we compare to
+            traditional cloud-based tools:
+          </Typography>
+
+          {/* Comparison Table */}
+          <Box sx={{
+            borderRadius: 2, overflow: 'hidden', border: '1px solid #e5e7eb', mb: 4,
+            '& table': { width: '100%', borderCollapse: 'collapse' },
+            '& th, & td': { px: 2, py: 1.5, textAlign: 'left', fontSize: '0.82rem', borderBottom: '1px solid #f0f0f0' },
+            '& th': { bgcolor: '#f9fafb', fontWeight: 700, color: '#333' },
+            '& td:first-of-type': { fontWeight: 600, color: '#555' },
+          }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Feature</th>
+                  <th>Filezard</th>
+                  <th>Cloud-Based Tools</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>File Privacy</td><td style={{ color: '#15803d' }}>Files never leave your device</td><td style={{ color: '#dc2626' }}>Uploaded to remote servers</td></tr>
+                <tr><td>Processing Speed</td><td style={{ color: '#15803d' }}>Instant (local)</td><td style={{ color: '#dc2626' }}>Depends on upload/download</td></tr>
+                <tr><td>File Size Limits</td><td style={{ color: '#15803d' }}>Limited only by your device</td><td style={{ color: '#dc2626' }}>Often 10–50 MB caps</td></tr>
+                <tr><td>Account Required</td><td style={{ color: '#15803d' }}>No</td><td style={{ color: '#dc2626' }}>Usually yes</td></tr>
+                <tr><td>Daily Usage Limits</td><td style={{ color: '#15803d' }}>Unlimited</td><td style={{ color: '#dc2626' }}>Free tiers are limited</td></tr>
+                <tr><td>Works Offline</td><td style={{ color: '#15803d' }}>Yes (once loaded)</td><td style={{ color: '#dc2626' }}>No</td></tr>
+              </tbody>
+            </table>
+          </Box>
+
+          <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', lineHeight: 1.7, maxWidth: 560, mx: 'auto' }}>
+            Filezard is built for people who value their privacy and want fast, reliable results without
+            jumping through hoops. Every tool works the same way: select your file, adjust settings, and
+            download the result — all in seconds, all on your machine.
+          </Typography>
+        </Container>
+      </Box>
+
+      {/* Ad between content sections */}
+      <Box sx={{ bgcolor: '#fff', pb: 2 }}>
+        <Container maxWidth="md">
+          <AdBanner slot="4587321382" format="auto" sx={{ my: 1 }} />
+        </Container>
+      </Box>
+
+      {/* FAQ Section */}
+      <Box sx={{ bgcolor: '#f9fafb', py: { xs: 5, md: 7 }, borderTop: '1px solid #eee' }}>
+        <Container maxWidth="md">
+          <Typography variant="h5" component="h2" fontWeight={700} color="text.primary" sx={{ textAlign: 'center', mb: 4 }}>
+            Frequently Asked Questions
+          </Typography>
+          {[
+            { q: 'Is Filezard really free?', a: 'Yes, all 22 tools are completely free with no limits, no watermarks, and no premium tiers. We sustain the service through unobtrusive advertising.' },
+            { q: 'Are my files safe?', a: 'Absolutely. Your files are processed 100% locally in your browser using JavaScript. They are never uploaded to any server — not ours, not anyone else\'s. Your data stays on your device.' },
+            { q: 'Do I need to create an account?', a: 'No. Filezard requires no registration, no email, and no personal information. Just open a tool and start working immediately.' },
+            { q: 'What file formats are supported?', a: 'Image tools support JPG, PNG, WebP, GIF, and BMP. PDF tools work with standard PDF files. You can convert between image formats freely.' },
+            { q: 'Does Filezard work on mobile?', a: 'Yes. Filezard is fully responsive and works on smartphones and tablets in any modern web browser, including Safari on iOS and Chrome on Android.' },
+            { q: 'Is there a file size limit?', a: 'There is no hard limit. Since files are processed locally, the only constraint is your device\'s available memory. Most devices handle files up to several hundred megabytes without issues.' },
+          ].map(({ q, a }) => (
+            <Box key={q} sx={{ mb: 3 }}>
+              <Typography variant="subtitle2" fontWeight={700} color="text.primary" gutterBottom>
+                {q}
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7 }}>
+                {a}
+              </Typography>
+            </Box>
+          ))}
+        </Container>
+      </Box>
+
       {/* Footer */}
       <Box sx={{ textAlign: 'center', py: 5, borderTop: '1px solid #eee', bgcolor: '#fafafa' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, mb: 1.5 }}>
@@ -294,6 +368,26 @@ export default function HomePage({ onSelectTool }) {
               ✓ {tag}
             </Typography>
           ))}
+        </Box>
+        <Box sx={{ display: 'flex', justifyContent: 'center', gap: 3, mb: 1.5 }}>
+          <Typography
+            component="a" href="#about" variant="caption"
+            sx={{ color: '#666', textDecoration: 'none', fontWeight: 600, '&:hover': { color: '#e5322d' } }}
+          >
+            About
+          </Typography>
+          <Typography
+            component="a" href="#privacy" variant="caption"
+            sx={{ color: '#666', textDecoration: 'none', fontWeight: 600, '&:hover': { color: '#e5322d' } }}
+          >
+            Privacy Policy
+          </Typography>
+          <Typography
+            component="a" href="#terms" variant="caption"
+            sx={{ color: '#666', textDecoration: 'none', fontWeight: 600, '&:hover': { color: '#e5322d' } }}
+          >
+            Terms of Service
+          </Typography>
         </Box>
         <Typography variant="caption" color="text.disabled" sx={{ fontSize: '0.7rem' }}>
           © {new Date().getFullYear()} Filezard — Free Online Image &amp; PDF Tools

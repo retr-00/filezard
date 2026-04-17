@@ -94,7 +94,7 @@ export default function SplitPdfTool() {
           <NumberInput label="Pages per Split" value={interval} onChange={setInterval_} min={1} max={pageCount} />
         )}
 
-        {processing && <ProgressBar progress={50} label="Splitting..." />}
+        {processing && <ProgressBar progress={80} label="Splitting..." />}
 
         <DownloadButton
           onClick={mode === 'range' ? splitByRange : splitByInterval}

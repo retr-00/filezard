@@ -350,7 +350,7 @@ export default function ToolPanel({ tool, onBack }) {
               </Typography>
             </Box>
 
-            {/* Ad Banner — now surrounded by substantial publisher content */}
+            {/* Ad Banner — surrounded by substantial publisher content */}
             <AdBanner
               slot="3721291846"
               format="auto"
@@ -359,6 +359,33 @@ export default function ToolPanel({ tool, onBack }) {
           </>
         )}
       </Container>
+
+      {/* Footer */}
+      <Box sx={{ textAlign: 'center', py: 4, borderTop: '1px solid #eee', bgcolor: '#fafafa' }}>
+        <Box sx={{ display: 'flex', justifyContent: 'center', gap: 3, mb: 1.5 }}>
+          <Typography
+            component="a" href="#about" variant="caption"
+            sx={{ color: '#666', textDecoration: 'none', fontWeight: 600, '&:hover': { color: '#e5322d' } }}
+          >
+            About
+          </Typography>
+          <Typography
+            component="a" href="#privacy" variant="caption"
+            sx={{ color: '#666', textDecoration: 'none', fontWeight: 600, '&:hover': { color: '#e5322d' } }}
+          >
+            Privacy Policy
+          </Typography>
+          <Typography
+            component="a" href="#terms" variant="caption"
+            sx={{ color: '#666', textDecoration: 'none', fontWeight: 600, '&:hover': { color: '#e5322d' } }}
+          >
+            Terms of Service
+          </Typography>
+        </Box>
+        <Typography variant="caption" color="text.disabled" sx={{ fontSize: '0.7rem' }}>
+          © {new Date().getFullYear()} Filezard — Free Online Image &amp; PDF Tools
+        </Typography>
+      </Box>
     </Box>
   )
 }

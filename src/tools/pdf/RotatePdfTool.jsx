@@ -79,7 +79,7 @@ export default function RotatePdfTool() {
         >
           Rotate All
         </Button>
-        {processing && <ProgressBar progress={50} />}
+        {processing && <ProgressBar progress={80} label="Saving..." />}
         <DownloadButton onClick={applyAndDownload} label="Save Rotated PDF" disabled={processing} />
         <Button variant="text" color="inherit" size="small" onClick={() => { setFile(null); setPreviews([]) }}>Change</Button>
       </Paper>

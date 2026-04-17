@@ -168,8 +168,3 @@ export default function ResizeTool() {
     </Box>
   )
 }
-
-
-const MAX_DIMENSION = 16384 // browser canvas size limit
-
-const MIN_DIMENSION = 1 // prevent zero-size canvas output

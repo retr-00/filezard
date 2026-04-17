@@ -77,7 +77,7 @@ export default function ImageToPdfTool() {
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Typography variant="subtitle2" fontWeight={600}>{files.length} images — drag to reorder</Typography>
             <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
-              {processing && <Box sx={{ width: 128 }}><ProgressBar progress={50} /></Box>}
+              {processing && <Box sx={{ width: 128 }}><ProgressBar progress={80} label="Creating..." /></Box>}
               <DownloadButton onClick={createPdf} label="Create PDF" disabled={processing} />
               <Button variant="text" color="inherit" size="small" onClick={() => { setFiles([]); setPreviews([]) }}>Clear</Button>
             </Box>
