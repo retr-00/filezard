@@ -97,3 +97,8 @@ input[type="range"]::-moz-range-thumb {
 .animate-scale-in {
   animation: scaleIn 0.25s ease-out forwards;
 }
+
+
+/* mobile: 44px min touch target per accessibility guidelines */
+
+/* clamp long tool names on small screens */
