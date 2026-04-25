@@ -1,7 +1,15 @@
 {
   "name": "filezard",
-  "private": true,
-  "version": "0.0.0",
+  "private": false,
+  "version": "1.0.0",
+  "description": "AIO privacy-focused image and PDF processing tool",
+  "author": "filezard contributors",
+  "license": "MIT",
+  "homepage": "https://filezard.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/filezard.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
