@@ -70,7 +70,11 @@ Filezard runs entirely inside your browser using JavaScript and WebAssembly. You
 
 ## Screenshots
 
-![Filezard Home — All Tools](https://filezard.com/og-image.png)
+![Filezard homepage — hero section with trust badges and tool tabs](public/screenshots/hero.png)
+
+![Filezard sidebar showing all image and PDF tools](public/screenshots/sidebar.png)
+
+![Why Choose Filezard — feature comparison table](public/screenshots/comparison.png)
 
 > Visit **[filezard.com](https://filezard.com)** to try all tools live.
 
