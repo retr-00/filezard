@@ -26,3 +26,7 @@ dist-ssr
 graphify-out/
 
 .claude/
+
+# Conversion server virtualenv
+server/.venv/
+server/__pycache__/

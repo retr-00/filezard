@@ -18,7 +18,7 @@ export default function AboutPage() {
             About <Box component="span" sx={{ color: '#e5322d' }}>Filezard</Box>
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 600, mx: 'auto', lineHeight: 1.8 }}>
-            Filezard is a free, open-source suite of 22 image and PDF tools that run entirely in your
+            Filezard is a free, open-source suite of 25 image and PDF tools that run entirely in your
             browser. We built it because we believe file processing should be private, fast, and accessible
             to everyone — without uploading your files to a remote server.
           </Typography>
@@ -82,7 +82,7 @@ export default function AboutPage() {
             {
               icon: <PublicIcon sx={{ color: '#0e7490' }} />,
               title: 'Completely Free',
-              text: 'All 22 tools are free to use with no daily limits, no watermarks on output, and no premium tiers. Supported by unobtrusive advertising.',
+              text: 'All 25 tools are free to use with no daily limits, no watermarks on output, and no premium tiers. Supported by unobtrusive advertising.',
               color: '#0e7490',
             },
           ].map(({ icon, title, text, color }) => (
@@ -133,7 +133,7 @@ export default function AboutPage() {
             Our Tools
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.8, mb: 2 }}>
-            Filezard currently offers 22 tools organized into two categories:
+            Filezard currently offers 25 tools organized into two categories:
           </Typography>
 
           <Typography variant="subtitle1" fontWeight={700} color="text.primary" sx={{ mt: 2, mb: 1 }}>
@@ -149,10 +149,11 @@ export default function AboutPage() {
           </Typography>
 
           <Typography variant="subtitle1" fontWeight={700} color="text.primary" sx={{ mt: 2, mb: 1 }}>
-            PDF Tools (10 tools)
+            PDF Tools (13 tools)
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
-            Merge multiple PDFs into one document. Split PDFs by page range or at fixed intervals. Compress PDFs
+            Edit PDFs by adding text, images, signatures, highlights, shapes and whiteout. Convert Word (.docx)
+            documents to PDF and PDFs to editable Word files. Merge multiple PDFs into one document. Split PDFs by page range or at fixed intervals. Compress PDFs
             to reduce file size. Export PDF pages as high-quality images (PNG or JPG). Convert images into PDF
             documents. Rotate individual PDF pages. Add page numbers with customizable position and font. Add
             password protection. Remove password protection from PDFs you own. View PDF metadata including page

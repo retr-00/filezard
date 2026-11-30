@@ -232,7 +232,7 @@ export default function HomePage({ onSelectTool }) {
 
               <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 2, md: 4 } }}>
                 {[
-                  { icon: <TouchAppIcon sx={{ fontSize: 28, color: '#4a90d9' }} />, title: '1. Choose a Tool', text: 'Browse 22 free tools for images and PDFs above.' },
+                  { icon: <TouchAppIcon sx={{ fontSize: 28, color: '#4a90d9' }} />, title: '1. Choose a Tool', text: 'Browse 25 free tools for images and PDFs above.' },
                   { icon: <CloudOffIcon sx={{ fontSize: 28, color: '#27ae60' }} />, title: '2. Add Your File', text: 'Drag & drop or click to upload — files stay on your device.' },
                   { icon: <FileDownloadIcon sx={{ fontSize: 28, color: '#e5322d' }} />, title: '3. Download', text: 'Get your processed file instantly. No sign-up, no limits.' },
                 ].map(({ icon, title, text }) => (
@@ -335,7 +335,7 @@ export default function HomePage({ onSelectTool }) {
             Frequently Asked Questions
           </Typography>
           {[
-            { q: 'Is Filezard really free?', a: 'Yes, all 22 tools are completely free with no limits, no watermarks, and no premium tiers. We sustain the service through unobtrusive advertising.' },
+            { q: 'Is Filezard really free?', a: 'Yes, all 25 tools are completely free with no limits, no watermarks, and no premium tiers. We sustain the service through unobtrusive advertising.' },
             { q: 'Are my files safe?', a: 'Absolutely. Your files are processed 100% locally in your browser using JavaScript. They are never uploaded to any server — not ours, not anyone else\'s. Your data stays on your device.' },
             { q: 'Do I need to create an account?', a: 'No. Filezard requires no registration, no email, and no personal information. Just open a tool and start working immediately.' },
             { q: 'What file formats are supported?', a: 'Image tools support JPG, PNG, WebP, GIF, and BMP. PDF tools work with standard PDF files. You can convert between image formats freely.' },

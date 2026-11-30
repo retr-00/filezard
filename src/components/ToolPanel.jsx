@@ -29,6 +29,9 @@ import PageNumbersTool from '../tools/pdf/PageNumbersTool'
 import ProtectPdfTool from '../tools/pdf/ProtectPdfTool'
 import UnlockPdfTool from '../tools/pdf/UnlockPdfTool'
 import PdfMetadataTool from '../tools/pdf/PdfMetadataTool'
+import PdfEditorTool from '../tools/pdf/PdfEditorTool'
+import WordToPdfTool from '../tools/pdf/WordToPdfTool'
+import PdfToWordTool from '../tools/pdf/PdfToWordTool'
 
 const TOOLS = {
   'resize': ResizeTool,
@@ -53,10 +56,37 @@ const TOOLS = {
   'protect-pdf': ProtectPdfTool,
   'unlock-pdf': UnlockPdfTool,
   'pdf-metadata': PdfMetadataTool,
+  'pdf-editor': PdfEditorTool,
+  'word-to-pdf': WordToPdfTool,
+  'pdf-to-word': PdfToWordTool,
 }
 
 /* ── Per-tool how-to guides & feature highlights ── */
 const TOOL_GUIDES = {
+  'pdf-editor': {
+    steps: [
+      'Upload the PDF you want to edit.',
+      'Click any existing line of text to edit it in place (font, size and colour are matched), or add new text, drawings, highlights, shapes, images and signatures.',
+      'Click Save & Download to get your edited PDF.',
+    ],
+    features: ['Edit existing text', 'Matches font, size & colour', 'Images & signatures', 'Highlight, draw & shapes'],
+  },
+  'word-to-pdf': {
+    steps: [
+      'Upload a Word document in .docx format.',
+      'The document is laid out in your browser exactly as it appears in Word.',
+      'Click Convert to PDF and download the result.',
+    ],
+    features: ['Keeps fonts, tables & images', 'Page breaks preserved', 'No upload to servers', 'Works offline once loaded'],
+  },
+  'pdf-to-word': {
+    steps: [
+      'Upload the PDF you want to turn into a Word document.',
+      'Fonts, colours, alignment, spacing, images and tables are rebuilt as an editable Word document.',
+      'Download the editable .docx file and open it in Word, Google Docs or LibreOffice.',
+    ],
+    features: ['Keeps fonts & colours', 'Same page size & margins', 'Images & tables', 'Private, in-browser conversion'],
+  },
   resize: {
     steps: [
       'Upload your image by dragging it into the box above or clicking to browse.',

@@ -1,7 +1,7 @@
 import {
   Image, FileText, Maximize, Minimize2, Crop, RefreshCw, RotateCw, Droplets,
   Type, Smile, Code2, Layers, Scissors, GitMerge, FileOutput, FileInput,
-  RotateCcw, Hash, Lock, Unlock, Paintbrush, Eraser
+  RotateCcw, Hash, Lock, Unlock, Paintbrush, Eraser, FileType2, FileDown, PenLine
 } from 'lucide-react'
 
 // iLovePDF-style color for each tool
@@ -28,6 +28,9 @@ const COLORS = {
   'protect-pdf':  '#c0392b',
   'unlock-pdf':   '#16a085',
   'pdf-metadata': '#34495e',
+  'pdf-editor':   '#d35400',
+  'word-to-pdf':  '#2b579a',
+  'pdf-to-word':  '#185abd',
 }
 
 export function getToolColor(id) {
@@ -59,6 +62,9 @@ export const toolCategories = [
     name: 'PDF Tools',
     icon: FileText,
     tools: [
+      { id: 'pdf-editor', name: 'Edit PDF', icon: PenLine, desc: 'Edit existing text, add text, images and shapes' },
+      { id: 'word-to-pdf', name: 'Word to PDF', icon: FileType2, desc: 'Convert DOCX documents to PDF' },
+      { id: 'pdf-to-word', name: 'PDF to Word', icon: FileDown, desc: 'Convert PDF to an editable DOCX file' },
       { id: 'merge-pdf', name: 'Merge PDFs', icon: GitMerge, desc: 'Combine multiple PDFs into one' },
       { id: 'split-pdf', name: 'Split PDF', icon: Scissors, desc: 'Split by page range or interval' },
       { id: 'compress-pdf', name: 'Compress PDF', icon: Minimize2, desc: 'Reduce PDF file size' },
