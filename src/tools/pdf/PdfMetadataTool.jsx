@@ -3,7 +3,7 @@ import { PDFDocument } from 'pdf-lib'
 import UploadZone from '../../components/UploadZone'
 import { loadPdfBytes } from '../../utils/pdfUtils'
 import { FileText, Hash, User, Cpu } from 'lucide-react'
-import { Paper, Box, Typography, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Divider } from '@mui/material'
+import { Paper, Box, Typography, Button, Alert, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Divider } from '@mui/material'
 import DescriptionIcon from '@mui/icons-material/Description'
 import NumbersIcon from '@mui/icons-material/Numbers'
 import PersonIcon from '@mui/icons-material/Person'
@@ -13,41 +13,67 @@ export default function PdfMetadataTool() {
   const [file, setFile] = useState(null)
   const [metadata, setMetadata] = useState(null)
   const [pages, setPages] = useState([])
+  const [error, setError] = useState('')
 
   const handleFile = useCallback(async (files) => {
     const f = files[0]
     if (!f) return
     setFile(f)
+    setMetadata(null)
+    setPages([])
+    setError('')
 
-    const bytes = await loadPdfBytes(f)
-    const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true })
+    try {
+      const bytes = await loadPdfBytes(f)
+      // updateMetadata: false, or pdf-lib puts its own producer and today's modification date
+      // (and a creator and creation date where the file has none) in place while loading, and
+      // those would be shown as the file's.
+      const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false })
+      // The properties of an encrypted file are encrypted too: they would show as scrambled text.
+      if (pdfDoc.isEncrypted) throw new Error('encrypted')
 
-    const pageList = pdfDoc.getPages().map((page, i) => {
-      const { width, height } = page.getSize()
-      return {
-        number: i + 1,
-        width: Math.round(width),
-        height: Math.round(height),
-        rotation: page.getRotation().angle,
-      }
-    })
+      const pageList = pdfDoc.getPages().map((page, i) => {
+        const { width, height } = page.getSize()
+        return {
+          number: i + 1,
+          width: Math.round(width),
+          height: Math.round(height),
+          rotation: page.getRotation().angle,
+        }
+      })
 
-    setMetadata({
-      title: pdfDoc.getTitle() || '—',
-      author: pdfDoc.getAuthor() || '—',
-      subject: pdfDoc.getSubject() || '—',
-      creator: pdfDoc.getCreator() || '—',
-      producer: pdfDoc.getProducer() || '—',
-      creationDate: pdfDoc.getCreationDate()?.toLocaleDateString() || '—',
-      modDate: pdfDoc.getModificationDate()?.toLocaleDateString() || '—',
-      pageCount: pdfDoc.getPageCount(),
-      fileSize: f.size,
-    })
-    setPages(pageList)
+      setMetadata({
+        title: pdfDoc.getTitle() || '—',
+        author: pdfDoc.getAuthor() || '—',
+        subject: pdfDoc.getSubject() || '—',
+        creator: pdfDoc.getCreator() || '—',
+        producer: pdfDoc.getProducer() || '—',
+        creationDate: pdfDoc.getCreationDate()?.toLocaleDateString() || '—',
+        modDate: pdfDoc.getModificationDate()?.toLocaleDateString() || '—',
+        pageCount: pdfDoc.getPageCount(),
+        fileSize: f.size,
+      })
+      setPages(pageList)
+    } catch (e) {
+      setError(e?.message === 'encrypted'
+        ? 'This PDF is encrypted, so its properties cannot be read here. Open it with PDF Inspector, which also reads PDFs that only restrict printing or copying, or unlock it first with Unlock PDF.'
+        : 'This file could not be read as a PDF. It may be damaged or not a PDF at all.')
+    }
   }, [])
 
   if (!file) {
     return <UploadZone accept=".pdf" onFiles={handleFile} label="Drop a PDF to view metadata" />
+  }
+
+  if (error) {
+    return (
+      <Box className="max-w-3xl mx-auto animate-fade-in" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Alert severity="error" variant="outlined">{error}</Alert>
+        <Button variant="text" color="inherit" size="small" onClick={() => { setFile(null); setMetadata(null); setPages([]); setError('') }}>
+          View Another PDF
+        </Button>
+      </Box>
+    )
   }
 
   const statCards = [

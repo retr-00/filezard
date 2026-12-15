@@ -2,8 +2,9 @@ import React, { useState, useCallback } from 'react'
 import { PDFDocument, degrees } from 'pdf-lib'
 import UploadZone, { DownloadButton, ProgressBar } from '../../components/UploadZone'
 import { loadPdfBytes, downloadPdfBytes, getPdfPageCount, renderPdfPageToCanvas } from '../../utils/pdfUtils'
+import { pdfProblem, plural } from '../../specs/pdf/pdf-pages-util.js'
 import { RotateCw } from 'lucide-react'
-import { Paper, Box, Typography, Button, IconButton, Chip } from '@mui/material'
+import { Paper, Box, Typography, Button, IconButton, Chip, Alert } from '@mui/material'
 import RotateRightIcon from '@mui/icons-material/RotateRight'
 
 export default function RotatePdfTool() {
@@ -12,19 +13,33 @@ export default function RotatePdfTool() {
   const [rotations, setRotations] = useState([])
   const [previews, setPreviews] = useState([])
   const [processing, setProcessing] = useState(false)
+  const [error, setError] = useState('')
 
   const handleFile = useCallback(async (files) => {
     const f = files[0]
     if (!f) return
     setFile(f)
-    const count = await getPdfPageCount(f)
+    setError('')
+    let count = 0
+    try {
+      count = await getPdfPageCount(f)
+    } catch (e) {
+      setPageCount(0)
+      setRotations([])
+      setError(pdfProblem(e, f.name))
+      return
+    }
     setPageCount(count)
     setRotations(new Array(count).fill(0))
 
     const pvs = []
-    for (let i = 1; i <= Math.min(count, 20); i++) {
-      const canvas = await renderPdfPageToCanvas(f, i, 0.5)
-      pvs.push(canvas.toDataURL())
+    try {
+      for (let i = 1; i <= Math.min(count, 20); i++) {
+        const canvas = await renderPdfPageToCanvas(f, i, 0.5)
+        pvs.push(canvas.toDataURL())
+      }
+    } catch {
+      // A page that cannot be drawn ends the previews; the pages can still be turned and saved.
     }
     setPreviews(pvs)
   }, [])
@@ -44,19 +59,25 @@ export default function RotatePdfTool() {
   const applyAndDownload = useCallback(async () => {
     if (!file) return
     setProcessing(true)
-    const bytes = await loadPdfBytes(file)
-    const pdfDoc = await PDFDocument.load(bytes)
-    const pages = pdfDoc.getPages()
+    setError('')
+    try {
+      const bytes = await loadPdfBytes(file)
+      const pdfDoc = await PDFDocument.load(bytes)
+      const pages = pdfDoc.getPages()
 
-    pages.forEach((page, i) => {
-      if (rotations[i]) {
-        page.setRotation(degrees((page.getRotation().angle + rotations[i]) % 360))
-      }
-    })
+      pages.forEach((page, i) => {
+        if (rotations[i]) {
+          page.setRotation(degrees((page.getRotation().angle + rotations[i]) % 360))
+        }
+      })
 
-    const result = await pdfDoc.save()
-    downloadPdfBytes(result, 'rotated.pdf')
-    setProcessing(false)
+      const result = await pdfDoc.save()
+      downloadPdfBytes(result, 'rotated.pdf')
+    } catch (e) {
+      setError(pdfProblem(e, file.name))
+    } finally {
+      setProcessing(false)
+    }
   }, [file, rotations])
 
   if (!file) {
@@ -68,7 +89,7 @@ export default function RotatePdfTool() {
       <Paper variant="outlined" sx={{ p: 2, borderRadius: 3, display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center' }}>
         <Box>
           <Typography variant="subtitle2" fontWeight={600}>{file.name}</Typography>
-          <Typography variant="caption" color="text.secondary">{pageCount} pages</Typography>
+          <Typography variant="caption" color="text.secondary">{plural(pageCount, 'page')}</Typography>
         </Box>
         <Box sx={{ flex: 1 }} />
         <Button
@@ -80,9 +101,11 @@ export default function RotatePdfTool() {
           Rotate All
         </Button>
         {processing && <ProgressBar progress={80} label="Saving..." />}
-        <DownloadButton onClick={applyAndDownload} label="Save Rotated PDF" disabled={processing} />
-        <Button variant="text" color="inherit" size="small" onClick={() => { setFile(null); setPreviews([]) }}>Change</Button>
+        <DownloadButton onClick={applyAndDownload} label="Save Rotated PDF" disabled={processing || !pageCount} />
+        <Button variant="text" color="inherit" size="small" onClick={() => { setFile(null); setPreviews([]); setError('') }}>Change</Button>
       </Paper>
+
+      {error && <Alert severity="error" variant="outlined">{error}</Alert>}
 
       <Box className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3">
         {previews.map((url, i) => (

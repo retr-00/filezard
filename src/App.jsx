@@ -6,6 +6,7 @@ import HomePage from './components/HomePage'
 import AboutPage from './components/AboutPage'
 import PrivacyPage from './components/PrivacyPage'
 import TermsPage from './components/TermsPage'
+import { getTool } from './registry'
 
 // Fire a GA4 custom event (silently ignored if gtag isn't loaded yet)
 function trackEvent(eventName, params = {}) {
@@ -30,44 +31,56 @@ const theme = createTheme({
 
 const PAGES = { about: AboutPage, privacy: PrivacyPage, terms: TermsPage }
 
-export default function App() {
-  const [activeTool, setActiveTool] = useState(null)
-  const [page, setPage] = useState(null)
+const HOME_TITLE = document.title
+const TOOL_ROUTE = /^\/tool\/([a-z0-9-]+)$/
+// Older links (search results, the structured data in index.html) use #<id>.
+const SHORT_TOOL_ROUTE = /^([a-z0-9-]+)$/
 
-  // Listen for hash changes to support page navigation
+// Routes: #about, #privacy, #terms, #/tool/<id> (and #<id>); anything else is home.
+function readRoute() {
+  const hash = window.location.hash.replace(/^#/, '')
+  if (PAGES[hash]) return { page: hash, tool: null }
+  const match = hash.match(TOOL_ROUTE) || hash.match(SHORT_TOOL_ROUTE)
+  return { page: null, tool: match ? getTool(match[1]) : null }
+}
+
+export default function App() {
+  const [route, setRoute] = useState(readRoute)
+  const { page, tool: activeTool } = route
+
   useEffect(() => {
     function onHash() {
-      const hash = window.location.hash.replace('#', '')
-      if (PAGES[hash]) {
-        setPage(hash)
-        setActiveTool(null)
-        window.scrollTo(0, 0)
-      } else if (hash === '' || hash === 'home') {
-        setPage(null)
-        setActiveTool(null)
-      }
+      setRoute(previous => {
+        const next = readRoute()
+        if (next.page !== previous.page || next.tool !== previous.tool) window.scrollTo(0, 0)
+        return next
+      })
     }
     window.addEventListener('hashchange', onHash)
-    // Check initial hash
-    onHash()
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
+  useEffect(() => {
+    document.title = activeTool ? `${activeTool.name} — Free & Private | Filezard` : HOME_TITLE
+    // Old or short links (#compress, an id that was renamed) show the tool's canonical address.
+    if (activeTool && window.location.hash !== `#/tool/${activeTool.id}`) {
+      window.history.replaceState(null, '', `#/tool/${activeTool.id}`)
+    }
+    if (activeTool) {
+      trackEvent('tool_open', {
+        tool_id: activeTool.id,
+        tool_name: activeTool.name,
+      })
+    }
+  }, [activeTool])
+
   const selectTool = useCallback((tool) => {
-    setActiveTool(tool)
-    setPage(null)
-    window.location.hash = ''
-    window.scrollTo(0, 0)
-    trackEvent('tool_open', {
-      tool_id: tool.id,
-      tool_name: tool.name,
-    })
+    window.location.hash = `/tool/${tool.id}`
   }, [])
 
   const goHome = useCallback(() => {
-    setActiveTool(null)
-    setPage(null)
-    window.location.hash = ''
+    if (window.location.hash) window.location.hash = ''
+    setRoute({ page: null, tool: null })
     window.scrollTo(0, 0)
   }, [])
 
@@ -82,7 +95,7 @@ export default function App() {
           {PageComponent ? (
             <PageComponent />
           ) : activeTool ? (
-            <ToolPanel tool={activeTool} onBack={goHome} />
+            <ToolPanel key={activeTool.id} tool={activeTool} onBack={goHome} />
           ) : (
             <HomePage onSelectTool={selectTool} />
           )}

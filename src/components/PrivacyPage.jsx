@@ -52,14 +52,33 @@ export default function PrivacyPage() {
             party. The files you work with remain on your device at all times. We have no ability to access,
             view, store, or transmit any file you process through our tools.
           </P>
+          <P>
+            <strong>Tools that use the internet on purpose:</strong> a few tools exist to contact other
+            websites, and only do so when you ask. For example, the HTTP Client sends the request you build to
+            the address you type. These tools say so on their page. Nothing is sent to Filezard.
+          </P>
+          {import.meta.env.VITE_CONVERT_API_URL && (
+            <P>
+              <strong>Optional conversion server:</strong> this copy of Filezard is set up with a server for PDF to
+              Word. That tool converts in your browser by default; only if you choose its server mode is your PDF
+              uploaded to that server to be converted, and the tool names the server before anything is sent.
+            </P>
+          )}
+          <P>
+            <strong>Settings saved in your browser:</strong> some tools remember your choices on this device
+            using your browser's local storage, for example the cities in the World Clock, your Pomodoro
+            timer settings and a countdown's date. This data never leaves your device, and you can remove it
+            by clearing this site's data in your browser settings.
+          </P>
         </Section>
 
         <Section title="Information We Collect">
           <P>
             <strong>Usage Analytics:</strong> We use Google Analytics 4 to collect anonymous usage data such
             as page views, which tools are used, browser type, device type, geographic region, and referral
-            source. This data is aggregated and does not identify individual users. It helps us understand
-            which tools are most popular and how to improve the Service.
+            source. The tool you open is recorded by its name; your files and anything you type are never
+            sent. Reports are aggregated, although Google Analytics may use cookies to tell visits apart (see
+            below). This helps us understand which tools are most popular and how to improve the Service.
           </P>
           <P>
             <strong>No Personal Data:</strong> We do not collect your name, email address, phone number, IP

@@ -2,14 +2,16 @@ import React, { useState, useCallback } from 'react'
 import { PDFDocument } from 'pdf-lib'
 import UploadZone, { DownloadButton, ProgressBar, FilePreview } from '../../components/UploadZone'
 import { loadPdfBytes, downloadPdfBytes } from '../../utils/pdfUtils'
+import { pdfProblem } from '../../specs/pdf/pdf-pages-util.js'
 import { GripVertical } from 'lucide-react'
-import { Paper, Box, Typography, Button } from '@mui/material'
+import { Paper, Box, Typography, Button, Alert } from '@mui/material'
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
 
 export default function MergePdfTool() {
   const [files, setFiles] = useState([])
   const [processing, setProcessing] = useState(false)
   const [progress, setProgress] = useState(0)
+  const [error, setError] = useState('')
   const [dragIdx, setDragIdx] = useState(null)
 
   const handleFiles = useCallback((newFiles) => {
@@ -18,6 +20,7 @@ export default function MergePdfTool() {
 
   const removeFile = (idx) => {
     setFiles(prev => prev.filter((_, i) => i !== idx))
+    setError('')
   }
 
   const moveFile = (from, to) => {
@@ -33,20 +36,28 @@ export default function MergePdfTool() {
     if (files.length < 2) return
     setProcessing(true)
     setProgress(0)
+    setError('')
+    let current = null
+    try {
+      const merged = await PDFDocument.create()
 
-    const merged = await PDFDocument.create()
+      for (let i = 0; i < files.length; i++) {
+        current = files[i]
+        const bytes = await loadPdfBytes(files[i])
+        const doc = await PDFDocument.load(bytes)
+        const pages = await merged.copyPages(doc, doc.getPageIndices())
+        pages.forEach(page => merged.addPage(page))
+        setProgress(Math.round(((i + 1) / files.length) * 100))
+      }
 
-    for (let i = 0; i < files.length; i++) {
-      const bytes = await loadPdfBytes(files[i])
-      const doc = await PDFDocument.load(bytes)
-      const pages = await merged.copyPages(doc, doc.getPageIndices())
-      pages.forEach(page => merged.addPage(page))
-      setProgress(Math.round(((i + 1) / files.length) * 100))
+      current = null
+      const result = await merged.save()
+      downloadPdfBytes(result, 'merged.pdf')
+    } catch (e) {
+      setError(pdfProblem(e, current?.name))
+    } finally {
+      setProcessing(false)
     }
-
-    const result = await merged.save()
-    downloadPdfBytes(result, 'merged.pdf')
-    setProcessing(false)
   }, [files])
 
   return (
@@ -80,10 +91,11 @@ export default function MergePdfTool() {
           </Box>
 
           {processing && <ProgressBar progress={progress} label="Merging PDFs..." />}
+          {error && <Alert severity="error" variant="outlined">{error}</Alert>}
 
           <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
             <DownloadButton onClick={merge} label="Merge & Download" disabled={files.length < 2 || processing} />
-            <Button variant="text" color="inherit" size="small" onClick={() => setFiles([])}>
+            <Button variant="text" color="inherit" size="small" onClick={() => { setFiles([]); setError('') }}>
               Clear All
             </Button>
           </Box>

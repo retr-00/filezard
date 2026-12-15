@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react'
-import { Paper, Box, Button, Typography, TextField } from '@mui/material'
+import { Paper, Box, Button, Typography, TextField, Alert } from '@mui/material'
 import UploadZone, { DownloadButton, Select, Slider } from '../../components/UploadZone'
 import { loadImage, canvasToBlob, downloadBlob } from '../../utils/imageUtils'
 
@@ -11,13 +11,19 @@ export default function MemeTool() {
   const [fontSize, setFontSize] = useState(48)
   const [fontFamily, setFontFamily] = useState('Impact')
   const [previewUrl, setPreviewUrl] = useState(null)
+  const [error, setError] = useState('')
 
   const handleFile = useCallback(async (files) => {
     const f = files[0]
     if (!f) return
-    setFile(f)
-    const img = await loadImage(f)
-    setImage(img)
+    try {
+      const img = await loadImage(f)
+      setError('')
+      setFile(f)
+      setImage(img)
+    } catch {
+      setError('This image could not be opened. It may be damaged, or in a format this browser cannot read.')
+    }
   }, [])
 
   const renderMeme = useCallback(() => {
@@ -65,7 +71,12 @@ export default function MemeTool() {
   }, [renderMeme])
 
   if (!file) {
-    return <UploadZone accept="image/*" onFiles={handleFile} label="Drop an image to create a meme" />
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <UploadZone accept="image/*" onFiles={handleFile} label="Drop an image to create a meme" />
+        {error && <Alert severity="error" variant="outlined">{error}</Alert>}
+      </Box>
+    )
   }
 
   return (

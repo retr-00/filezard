@@ -23,7 +23,7 @@ export function downloadPdfBytes(bytes, filename) {
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)
-  URL.revokeObjectURL(url)
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 /**
@@ -48,7 +48,7 @@ export async function renderPdfPageToCanvas(file, pageNum, scale = 1.5) {
   // Use pdf.js for rendering
   const pdfjsLib = await getPdfjs()
   const arrayBuffer = await file.arrayBuffer()
-  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise
+  const pdf = await pdfjsLib.getDocument({ ...pdfjsAssetParams(), data: arrayBuffer }).promise
   const page = await pdf.getPage(pageNum)
   const viewport = page.getViewport({ scale })
   const canvas = document.createElement('canvas')
@@ -57,6 +57,29 @@ export async function renderPdfPageToCanvas(file, pageNum, scale = 1.5) {
   const ctx = canvas.getContext('2d')
   await page.render({ canvasContext: ctx, viewport }).promise
   return canvas
+}
+
+/**
+ * Where pdf.js finds the data files the site ships with the app (see the pdfjs-data plugin in
+ * vite.config.js): CMaps, for Chinese, Japanese and Korean text, and the standard fonts, for
+ * PDFs that use one without embedding it. Spread into every pdf.js getDocument() call.
+ * Outside a Vite build or dev server (Node tests) there is no base URL and this is empty, so
+ * pdf.js keeps its own defaults there.
+ * @returns {{ cMapUrl?: string, cMapPacked?: boolean, standardFontDataUrl?: string }}
+ */
+export function pdfjsAssetParams() {
+  const base = import.meta.env?.BASE_URL
+  if (typeof base !== 'string') return {}
+  // Absolute addresses, so they stay right however the page or a worker resolves them.
+  const at = (path) => {
+    const url = `${base}${path}`
+    try {
+      return typeof document !== 'undefined' && document.baseURI ? new URL(url, document.baseURI).href : url
+    } catch {
+      return url
+    }
+  }
+  return { cMapUrl: at('pdfjs/cmaps/'), cMapPacked: true, standardFontDataUrl: at('pdfjs/standard_fonts/') }
 }
 
 let pdfjsPromise = null

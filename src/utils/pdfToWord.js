@@ -1,4 +1,4 @@
-import { getPdfjs } from './pdfUtils'
+import { getPdfjs, pdfjsAssetParams } from './pdfUtils'
 import { describeFont, sampleColors } from './pdfFonts'
 
 /*
@@ -214,7 +214,7 @@ export async function pdfToDocx(file, onProgress = () => {}) {
   const [pdfjs, docx] = await Promise.all([getPdfjs(), import('docx')])
   const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType } = docx
 
-  const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise
+  const pdf = await pdfjs.getDocument({ ...pdfjsAssetParams(), data: new Uint8Array(await file.arrayBuffer()) }).promise
   const children = []
   let section = null
   let totalText = 0

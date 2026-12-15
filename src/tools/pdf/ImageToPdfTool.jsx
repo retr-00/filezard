@@ -1,9 +1,11 @@
 import React, { useState, useCallback } from 'react'
-import { PDFDocument } from 'pdf-lib'
 import UploadZone, { DownloadButton, ProgressBar } from '../../components/UploadZone'
 import { downloadPdfBytes } from '../../utils/pdfUtils'
+// Phone photos saved sideways with an EXIF orientation are drawn turned the right way there.
+import { picturesToPdf } from '../../specs/pdf/pdf-pages-orientation.js'
+import { plural } from '../../specs/text/spec-utils.js'
 import { GripVertical } from 'lucide-react'
-import { Paper, Box, Typography, Button, Avatar, IconButton } from '@mui/material'
+import { Paper, Box, Typography, Button, Avatar, IconButton, Alert } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
 
@@ -11,6 +13,7 @@ export default function ImageToPdfTool() {
   const [files, setFiles] = useState([])
   const [previews, setPreviews] = useState([])
   const [processing, setProcessing] = useState(false)
+  const [error, setError] = useState('')
   const [dragIdx, setDragIdx] = useState(null)
 
   const handleFiles = useCallback(async (newFiles) => {
@@ -23,6 +26,7 @@ export default function ImageToPdfTool() {
   const removeFile = (idx) => {
     setFiles(prev => prev.filter((_, i) => i !== idx))
     setPreviews(prev => prev.filter((_, i) => i !== idx))
+    setError('')
   }
 
   const moveFile = (from, to) => {
@@ -43,45 +47,40 @@ export default function ImageToPdfTool() {
   const createPdf = useCallback(async () => {
     if (files.length === 0) return
     setProcessing(true)
-
-    const pdfDoc = await PDFDocument.create()
-
-    for (const file of files) {
-      const bytes = new Uint8Array(await file.arrayBuffer())
-      let img
-      if (file.type === 'image/png') {
-        img = await pdfDoc.embedPng(bytes)
-      } else {
-        img = await pdfDoc.embedJpg(bytes)
-      }
-      const page = pdfDoc.addPage([img.width, img.height])
-      page.drawImage(img, {
-        x: 0,
-        y: 0,
-        width: img.width,
-        height: img.height,
-      })
+    setError('')
+    try {
+      const pictures = []
+      for (const file of files) pictures.push({ bytes: new Uint8Array(await file.arrayBuffer()), type: file.type })
+      const result = await picturesToPdf(pictures)
+      downloadPdfBytes(result, 'images.pdf')
+    } catch (e) {
+      const name = Number.isInteger(e?.index) ? files[e.index]?.name : ''
+      setError(name ? `“${name}” could not be read as a JPG or PNG picture. Remove it and try again.` : 'The PDF could not be made from these pictures.')
+    } finally {
+      setProcessing(false)
     }
-
-    const result = await pdfDoc.save()
-    downloadPdfBytes(result, 'images.pdf')
-    setProcessing(false)
   }, [files])
 
   return (
     <Box className="max-w-4xl mx-auto animate-fade-in" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <UploadZone accept="image/jpeg,image/png" multiple onFiles={handleFiles} label="Drop images to convert to PDF (JPG, PNG)" />
+      <Typography variant="caption" color="text.secondary">
+        Each picture becomes a page, phone photos turned upright. Photo details such as the GPS location, camera and
+        time taken are left out of the PDF; the pictures keep their full quality.
+      </Typography>
 
       {files.length > 0 && (
         <>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Typography variant="subtitle2" fontWeight={600}>{files.length} images — drag to reorder</Typography>
+            <Typography variant="subtitle2" fontWeight={600}>{plural(files.length, 'image')} — drag to reorder</Typography>
             <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
               {processing && <Box sx={{ width: 128 }}><ProgressBar progress={80} label="Creating..." /></Box>}
               <DownloadButton onClick={createPdf} label="Create PDF" disabled={processing} />
-              <Button variant="text" color="inherit" size="small" onClick={() => { setFiles([]); setPreviews([]) }}>Clear</Button>
+              <Button variant="text" color="inherit" size="small" onClick={() => { setFiles([]); setPreviews([]); setError('') }}>Clear</Button>
             </Box>
           </Box>
+
+          {error && <Alert severity="error" variant="outlined">{error}</Alert>}
 
           <Box className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {previews.map((url, i) => (

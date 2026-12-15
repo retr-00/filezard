@@ -7,6 +7,9 @@ import DevicesIcon from '@mui/icons-material/Devices'
 import CodeIcon from '@mui/icons-material/Code'
 import PublicIcon from '@mui/icons-material/Public'
 import AdBanner from './AdBanner'
+import { categories, allTools } from '../registry/index.js'
+
+const toolCount = allTools.length
 
 export default function AboutPage() {
   return (
@@ -18,9 +21,10 @@ export default function AboutPage() {
             About <Box component="span" sx={{ color: '#e5322d' }}>Filezard</Box>
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 600, mx: 'auto', lineHeight: 1.8 }}>
-            Filezard is a free, open-source suite of 25 image and PDF tools that run entirely in your
-            browser. We built it because we believe file processing should be private, fast, and accessible
-            to everyone — without uploading your files to a remote server.
+            Filezard is a free, open-source suite of {toolCount} tools for images, PDFs, video and audio, text,
+            data, code and everyday tasks, and they all run entirely in your browser. We built it because we
+            believe file processing should be private, fast, and accessible to everyone — without uploading
+            your files to a remote server.
           </Typography>
         </Container>
       </Box>
@@ -52,13 +56,13 @@ export default function AboutPage() {
             {
               icon: <LockIcon sx={{ color: '#15803d' }} />,
               title: '100% Private',
-              text: 'Your files never leave your device. All processing happens locally in the browser — no uploads, no cloud storage, no data collection.',
+              text: 'Your files never leave your device. All processing happens locally in the browser — no uploads and no cloud storage. We never see your files.',
               color: '#15803d',
             },
             {
               icon: <SpeedIcon sx={{ color: '#e5322d' }} />,
               title: 'Instant Processing',
-              text: 'No waiting for uploads or server-side queues. Files are processed in milliseconds using modern browser APIs and Web Workers.',
+              text: 'No waiting for uploads or server-side queues. Files are processed right on your device, usually in a moment.',
               color: '#e5322d',
             },
             {
@@ -76,13 +80,13 @@ export default function AboutPage() {
             {
               icon: <CodeIcon sx={{ color: '#e67e22' }} />,
               title: 'Open Technology',
-              text: 'Built with React, pdf-lib, and the HTML5 Canvas API. Filezard leverages well-tested open-source libraries trusted by developers worldwide.',
+              text: 'Built with React and browser features such as the Canvas, Web Crypto, Web Audio and WebCodecs APIs, plus well-tested open-source libraries like pdf-lib, pdf.js and qpdf (compiled to WebAssembly).',
               color: '#e67e22',
             },
             {
               icon: <PublicIcon sx={{ color: '#0e7490' }} />,
               title: 'Completely Free',
-              text: 'All 25 tools are free to use with no daily limits, no watermarks on output, and no premium tiers. Supported by unobtrusive advertising.',
+              text: `All ${toolCount} tools are free to use with no daily limits, no watermarks on output, and no premium tiers. Supported by unobtrusive advertising.`,
               color: '#0e7490',
             },
           ].map(({ icon, title, text, color }) => (
@@ -118,7 +122,7 @@ export default function AboutPage() {
           <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.8, mb: 2 }}>
             Filezard takes a fundamentally different approach. When you select a file, it stays on your device.
             JavaScript code running inside your browser reads the file, performs the requested transformation
-            (resizing, compressing, merging, etc.), and produces a new file — all without any network request.
+            (resizing, compressing, merging, etc.), and produces a new file, without sending your file anywhere.
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.8 }}>
             This means your files are never exposed to the internet. Even if our website went offline, any
@@ -133,32 +137,19 @@ export default function AboutPage() {
             Our Tools
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.8, mb: 2 }}>
-            Filezard currently offers 25 tools organized into two categories:
+            Filezard currently offers {toolCount} tools in {categories.length} categories:
           </Typography>
 
-          <Typography variant="subtitle1" fontWeight={700} color="text.primary" sx={{ mt: 2, mb: 1 }}>
-            Image Tools (12 tools)
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8, mb: 2 }}>
-            Resize images by pixel, percentage, or social-media presets. Compress JPG, PNG, and WebP files to
-            reduce size while maintaining visual quality. Crop with freeform or locked aspect ratios. Convert
-            between formats (JPG, PNG, WebP, GIF, BMP). Rotate and flip images. Add text or image watermarks.
-            Remove backgrounds. Apply filters like brightness, contrast, saturation, blur, and sharpen. Annotate
-            images with text and shapes. Generate memes with classic top/bottom text. Encode images to Base64
-            data URIs. Batch-process multiple images at once with bulk resize and compress.
-          </Typography>
-
-          <Typography variant="subtitle1" fontWeight={700} color="text.primary" sx={{ mt: 2, mb: 1 }}>
-            PDF Tools (13 tools)
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
-            Edit PDFs by adding text, images, signatures, highlights, shapes and whiteout. Convert Word (.docx)
-            documents to PDF and PDFs to editable Word files. Merge multiple PDFs into one document. Split PDFs by page range or at fixed intervals. Compress PDFs
-            to reduce file size. Export PDF pages as high-quality images (PNG or JPG). Convert images into PDF
-            documents. Rotate individual PDF pages. Add page numbers with customizable position and font. Add
-            password protection. Remove password protection from PDFs you own. View PDF metadata including page
-            count, author, creation date, and file size.
-          </Typography>
+          {categories.map(category => (
+            <Box key={category.id} sx={{ mt: 2 }}>
+              <Typography variant="subtitle1" fontWeight={700} color="text.primary" sx={{ mb: 0.5 }}>
+                {category.name} ({category.tools.length} tools)
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
+                {category.subtitle}. For example: {category.tools.slice(0, 6).map(tool => tool.name).join(', ')}.
+              </Typography>
+            </Box>
+          ))}
         </Box>
 
         {/* Contact */}
@@ -171,6 +162,11 @@ export default function AboutPage() {
             We are always looking to improve Filezard. If you have suggestions, bug reports, or feature
             requests, feel free to reach out. We read every message and appreciate your support in making
             Filezard better for everyone.
+          </Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
+            Filezard includes open-source software. This software is based in part on the work of the
+            Independent JPEG Group. See the{' '}
+            <a href="/third-party-licenses.txt" target="_blank" rel="noopener">third-party licence notices</a>.
           </Typography>
         </Box>
       </Container>

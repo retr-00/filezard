@@ -1,24 +1,31 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react'
 import {
-  Paper, Box, Typography, Button, Alert, IconButton, Tooltip, TextField, ToggleButtonGroup, ToggleButton, Divider,
+  Paper, Box, Typography, Button, Alert, IconButton, Tooltip, TextField, ToggleButtonGroup, ToggleButton, Divider, Link,
 } from '@mui/material'
 import {
   MousePointer2, Type, Pencil, Square, Highlighter, Eraser, ImagePlus, Trash2, ChevronLeft, ChevronRight,
   TextCursorInput, Bold, Italic,
 } from 'lucide-react'
 import UploadZone, { DownloadButton, Slider, Select } from '../../components/UploadZone'
-import { getPdfjs, downloadPdfBytes } from '../../utils/pdfUtils'
+import { getPdfjs, pdfjsAssetParams, downloadPdfBytes } from '../../utils/pdfUtils'
 import { applyPdfEdits, detectTextLines, TEXT_LINE_HEIGHT } from '../../utils/pdfEditor'
 import { cssFontStack } from '../../utils/pdfFonts'
+import { jpegOrientation } from '../../specs/pdf/pdf-pages-jpeg.js'
+import { plural } from '../../specs/text/spec-utils.js'
 
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+
+// Retyped lines and Whiteout paint over the page: what they cover stays in the file (it can be
+// copied, searched and read aloud). The labels and the warning before saving say so; Redact PDF
+// is the tool that removes text.
 const TOOLS = [
-  { value: 'edittext', label: 'Edit existing text', icon: TextCursorInput },
+  { value: 'edittext', label: 'Cover & retype text (the old text stays in the file)', icon: TextCursorInput },
   { value: 'select', label: 'Select / move', icon: MousePointer2 },
   { value: 'text', label: 'Add text', icon: Type },
   { value: 'draw', label: 'Draw', icon: Pencil },
   { value: 'rect', label: 'Rectangle', icon: Square },
   { value: 'highlight', label: 'Highlight', icon: Highlighter },
-  { value: 'whiteout', label: 'Whiteout (cover existing content)', icon: Eraser },
+  { value: 'whiteout', label: 'Whiteout (hides content, does not remove it)', icon: Eraser },
 ]
 const DEFAULT_FONT = { generic: 'sans', bold: false, italic: false }
 const isText = it => it && (it.type === 'text' || it.type === 'textedit')
@@ -32,18 +39,19 @@ function measureText(text, f, px) {
   return measureCtx.measureText(text).width
 }
 
-export default function PdfEditorTool() {
+// Optional props for presets (Annotate PDF, Sign PDF): the tool and colour selected at the start.
+export default function PdfEditorTool({ initialTool = 'edittext', initialColor = '#e5322d' } = {}) {
   const [file, setFile] = useState(null)
   const [bytes, setBytes] = useState(null)
   const [jsDoc, setJsDoc] = useState(null)
   const [pageIdx, setPageIdx] = useState(0)
   const [items, setItems] = useState({})
   const [selectedId, setSelectedId] = useState(null)
-  const [tool, setTool] = useState('edittext')
+  const [tool, setTool] = useState(() => (TOOLS.some(t => t.value === initialTool) ? initialTool : 'edittext'))
   const [lines, setLines] = useState([])
   const [font, setFont] = useState(DEFAULT_FONT)
   const [editingId, setEditingId] = useState(null)
-  const [color, setColor] = useState('#e5322d')
+  const [color, setColor] = useState(initialColor)
   const [fontSize, setFontSize] = useState(16)
   const [strokeWidth, setStrokeWidth] = useState(2)
   const [dims, setDims] = useState({ w: 0, h: 0, scale: 1 })
@@ -70,7 +78,7 @@ export default function PdfEditorTool() {
       const b = new Uint8Array(await f.arrayBuffer())
       const pdfjs = await getPdfjs()
       // pdf.js may detach the buffer it's given, so hand it a copy
-      const doc = await pdfjs.getDocument({ data: b.slice() }).promise
+      const doc = await pdfjs.getDocument({ ...pdfjsAssetParams(), data: b.slice() }).promise
       setFile(f)
       setBytes(b)
       setJsDoc(doc)
@@ -284,16 +292,21 @@ export default function PdfEditorTool() {
     const img = new Image()
     img.src = url
     await img.decode()
-    let mime = f.type
-    let data
-    if (mime === 'image/png' || mime === 'image/jpeg') {
-      data = new Uint8Array(await f.arrayBuffer())
-    } else {
+    let data = new Uint8Array(await f.arrayBuffer())
+    const png = PNG_SIGNATURE.every((b, i) => data[i] === b)
+    const jpeg = data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff
+    let mime = png ? 'image/png' : 'image/jpeg'
+    // PNGs are re-encoded by the PDF library; JPEGs are embedded without their metadata (pdfEditor.js).
+    // Other formats, and photos stored sideways with an EXIF orientation (a PDF would show them
+    // as stored, not as seen here), are drawn upright on a canvas first.
+    if (!png && !(jpeg && jpegOrientation(data) === 1)) {
       const c = document.createElement('canvas')
       c.width = img.naturalWidth; c.height = img.naturalHeight
       c.getContext('2d').drawImage(img, 0, 0)
-      data = new Uint8Array(await (await fetch(c.toDataURL('image/png'))).arrayBuffer())
-      mime = 'image/png'
+      mime = jpeg ? 'image/jpeg' : 'image/png'
+      const blob = await new Promise(resolve => c.toBlob(resolve, mime, 0.92))
+      if (!blob) { setError('This picture could not be read.'); URL.revokeObjectURL(url); return }
+      data = new Uint8Array(await blob.arrayBuffer())
     }
     const w = 0.3
     const h = (w * dims.w * (img.naturalHeight / img.naturalWidth)) / dims.h
@@ -329,6 +342,10 @@ export default function PdfEditorTool() {
 
   const numPages = jsDoc?.numPages || 0
   const editCount = Object.values(items).reduce((n, arr) => n + arr.length, 0)
+  const countOf = type => Object.values(items).reduce((n, arr) => n + arr.filter(i => i.type === type).length, 0)
+  const covers = [[countOf('textedit'), 'retyped line'], [countOf('whiteout'), 'white box', 'white boxes']]
+    .filter(([n]) => n > 0)
+    .map(([n, word, many]) => plural(n, word, many))
   const S = dims.scale
 
   return (
@@ -338,7 +355,7 @@ export default function PdfEditorTool() {
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="subtitle2" fontWeight={600} noWrap>{file.name}</Typography>
-            <Typography variant="caption" color="text.secondary">{numPages} pages • {editCount} edits</Typography>
+            <Typography variant="caption" color="text.secondary">{plural(numPages, 'page')} • {plural(editCount, 'edit')}</Typography>
           </Box>
           <Button variant="text" color="inherit" size="small" onClick={reset}>Change</Button>
         </Box>
@@ -413,13 +430,13 @@ export default function PdfEditorTool() {
         <Divider />
         <Typography variant="caption" color="text.secondary">
           {tool === 'edittext' && (lines.length
-            ? 'Click any line of existing text to edit it in place. Press Enter when done. Deleting an edit restores the original text.'
-            : 'No editable text found on this page (it may be a scanned image). Use Whiteout + Add text instead.')}
+            ? 'Click a line of text to cover it and type a new version on top. Press Enter when done. Deleting an edit uncovers the original. The old text is only covered: it stays in the file, where it can be copied or found by search.'
+            : 'No text found on this page (it may be a scanned image). Use Whiteout + Add text instead.')}
           {tool === 'text' && 'Click on the page to place text, then type it in the box above.'}
           {tool === 'select' && 'Click an item to select it, drag to move, or drag the corner handle to resize.'}
           {tool === 'draw' && 'Drag on the page to draw freehand.'}
           {(tool === 'rect' || tool === 'highlight') && 'Drag on the page to draw a box.'}
-          {tool === 'whiteout' && 'Drag over existing content to cover it with white, then add new text on top to replace it.'}
+          {tool === 'whiteout' && 'Drag over content to hide it under a white box, then add new text on top if you like. What is under the box stays in the file, where it can be copied or found by search.'}
         </Typography>
       </Paper>
 
@@ -568,6 +585,14 @@ export default function PdfEditorTool() {
         <IconButton onClick={() => { setPageIdx(p => p + 1); setSelectedId(null); setEditingId(null) }} disabled={pageIdx >= numPages - 1}><ChevronRight /></IconButton>
       </Box>
 
+      {covers.length > 0 && (
+        <Alert severity="warning" variant="outlined">
+          Covered, not removed: whatever is under your {covers.join(' and ')} is still in the saved PDF, where anyone can
+          copy it, find it by search or have it read aloud. To remove text for good,
+          use <Link href="#/tool/redact-pdf" target="_blank" rel="noopener noreferrer">Redact PDF</Link> (opens
+          in a new tab, so your edits here stay).
+        </Alert>
+      )}
       {error && <Alert severity="error">{error}</Alert>}
       <Box sx={{ maxWidth: 480, mx: 'auto', width: '100%' }}>
         <DownloadButton onClick={save} label={saving ? 'Saving…' : 'Save & Download PDF'} disabled={saving || !editCount} />

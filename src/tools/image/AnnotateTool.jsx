@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react'
-import { Paper, Box, Button, Divider, TextField } from '@mui/material'
+import { Paper, Box, Button, Divider, TextField, Alert } from '@mui/material'
 import UploadZone, { DownloadButton, Select, Slider } from '../../components/UploadZone'
 import { loadImage, canvasToBlob, downloadBlob } from '../../utils/imageUtils'
 
@@ -15,13 +15,21 @@ export default function AnnotateTool() {
   const [drawing, setDrawing] = useState(false)
   const [history, setHistory] = useState([])
   const [displayScale, setDisplayScale] = useState(1)
+  const [error, setError] = useState('')
   const lastPos = useRef(null)
 
   const handleFile = useCallback(async (files) => {
     const f = files[0]
     if (!f) return
+    let img
+    try {
+      img = await loadImage(f)
+    } catch {
+      setError('This image could not be opened. It may be damaged, or in a format this browser cannot read.')
+      return
+    }
+    setError('')
     setFile(f)
-    const img = await loadImage(f)
     setImage(img)
     const s = Math.min(700 / img.naturalWidth, 500 / img.naturalHeight, 1)
     setDisplayScale(s)
@@ -85,8 +93,11 @@ export default function AnnotateTool() {
   useEffect(() => { redraw() }, [redraw])
 
   const getPos = (e) => {
-    const rect = canvasRef.current.getBoundingClientRect()
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top }
+    const canvas = canvasRef.current
+    const rect = canvas.getBoundingClientRect()
+    // On narrow screens the canvas is shown smaller than its pixels.
+    const k = rect.width ? canvas.width / rect.width : 1
+    return { x: (e.clientX - rect.left) * k, y: (e.clientY - rect.top) * k }
   }
 
   const onMouseDown = (e) => {
@@ -193,7 +204,12 @@ export default function AnnotateTool() {
   ]
 
   if (!file) {
-    return <UploadZone accept="image/*" onFiles={handleFile} label="Drop an image to annotate" />
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <UploadZone accept="image/*" onFiles={handleFile} label="Drop an image to annotate" />
+        {error && <Alert severity="error" variant="outlined">{error}</Alert>}
+      </Box>
+    )
   }
 
   return (
@@ -235,13 +251,14 @@ export default function AnnotateTool() {
       </Paper>
 
       <Paper elevation={0} sx={{ borderRadius: 3, border: '1px solid', borderColor: 'grey.200', overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
+        {/* Pointer events, so fingers and pens draw too; shrunk to fit narrow screens. */}
         <canvas
           ref={canvasRef}
-          style={{ cursor: 'crosshair' }}
-          onMouseDown={onMouseDown}
-          onMouseMove={onMouseMove}
-          onMouseUp={onMouseUp}
-          onMouseLeave={() => setDrawing(false)}
+          style={{ cursor: 'crosshair', maxWidth: '100%', height: 'auto', touchAction: 'none' }}
+          onPointerDown={onMouseDown}
+          onPointerMove={onMouseMove}
+          onPointerUp={onMouseUp}
+          onPointerLeave={() => setDrawing(false)}
         />
       </Paper>
     </Box>

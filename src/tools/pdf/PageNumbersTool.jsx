@@ -2,7 +2,8 @@ import React, { useState, useCallback } from 'react'
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib'
 import UploadZone, { DownloadButton, Select, Slider, TabGroup } from '../../components/UploadZone'
 import { loadPdfBytes, downloadPdfBytes, getPdfPageCount } from '../../utils/pdfUtils'
-import { Paper, Box, Typography, Button, TextField } from '@mui/material'
+import { pdfProblem, plural } from '../../specs/pdf/pdf-pages-util.js'
+import { Paper, Box, Typography, Button, TextField, Alert } from '@mui/material'
 
 export default function PageNumbersTool() {
   const [file, setFile] = useState(null)
@@ -13,58 +14,73 @@ export default function PageNumbersTool() {
   const [watermarkText, setWatermarkText] = useState('CONFIDENTIAL')
   const [wmOpacity, setWmOpacity] = useState(20)
   const [processing, setProcessing] = useState(false)
+  const [error, setError] = useState('')
 
   const handleFile = useCallback(async (files) => {
     const f = files[0]
     if (!f) return
     setFile(f)
-    const count = await getPdfPageCount(f)
-    setPageCount(count)
+    setError('')
+    try {
+      const count = await getPdfPageCount(f)
+      setPageCount(count)
+    } catch (e) {
+      setPageCount(0)
+      setError(pdfProblem(e, f.name))
+    }
   }, [])
 
   const process = useCallback(async () => {
     if (!file) return
     setProcessing(true)
+    setError('')
+    try {
+      const bytes = await loadPdfBytes(file)
+      const pdfDoc = await PDFDocument.load(bytes)
+      const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
+      const pages = pdfDoc.getPages()
 
-    const bytes = await loadPdfBytes(file)
-    const pdfDoc = await PDFDocument.load(bytes)
-    const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
-    const pages = pdfDoc.getPages()
+      pages.forEach((page, i) => {
+        const { width, height } = page.getSize()
 
-    pages.forEach((page, i) => {
-      const { width, height } = page.getSize()
+        if (mode === 'numbers' || mode === 'both') {
+          const text = `${i + 1}`
+          const textWidth = font.widthOfTextAtSize(text, fontSize)
+          let x, y
+          if (position.includes('bottom')) y = 30
+          else y = height - 30
+          if (position.includes('left')) x = 40
+          else if (position.includes('right')) x = width - 40 - textWidth
+          else x = (width - textWidth) / 2
 
-      if (mode === 'numbers' || mode === 'both') {
-        const text = `${i + 1}`
-        const textWidth = font.widthOfTextAtSize(text, fontSize)
-        let x, y
-        if (position.includes('bottom')) y = 30
-        else y = height - 30
-        if (position.includes('left')) x = 40
-        else if (position.includes('right')) x = width - 40 - textWidth
-        else x = (width - textWidth) / 2
+          page.drawText(text, { x, y, size: fontSize, font, color: rgb(0.3, 0.3, 0.3) })
+        }
 
-        page.drawText(text, { x, y, size: fontSize, font, color: rgb(0.3, 0.3, 0.3) })
-      }
+        if (mode === 'watermark' || mode === 'both') {
+          const wmSize = 48
+          const textWidth = font.widthOfTextAtSize(watermarkText, wmSize)
+          page.drawText(watermarkText, {
+            x: (width - textWidth) / 2,
+            y: height / 2,
+            size: wmSize,
+            font,
+            color: rgb(0.7, 0.7, 0.7),
+            opacity: wmOpacity / 100,
+            rotate: { type: 'degrees', angle: -45 },
+          })
+        }
+      })
 
-      if (mode === 'watermark' || mode === 'both') {
-        const wmSize = 48
-        const textWidth = font.widthOfTextAtSize(watermarkText, wmSize)
-        page.drawText(watermarkText, {
-          x: (width - textWidth) / 2,
-          y: height / 2,
-          size: wmSize,
-          font,
-          color: rgb(0.7, 0.7, 0.7),
-          opacity: wmOpacity / 100,
-          rotate: { type: 'degrees', angle: -45 },
-        })
-      }
-    })
-
-    const result = await pdfDoc.save()
-    downloadPdfBytes(result, mode === 'watermark' ? 'watermarked.pdf' : 'numbered.pdf')
-    setProcessing(false)
+      const result = await pdfDoc.save()
+      downloadPdfBytes(result, mode === 'watermark' ? 'watermarked.pdf' : 'numbered.pdf')
+    } catch (e) {
+      // pdf-lib's built-in Helvetica only has English and Western European letters.
+      setError(/cannot encode/i.test(String(e?.message))
+        ? 'The watermark text has characters the built-in PDF font cannot show. Use English or Western European letters.'
+        : pdfProblem(e, file.name))
+    } finally {
+      setProcessing(false)
+    }
   }, [file, mode, position, fontSize, watermarkText, wmOpacity])
 
   if (!file) {
@@ -77,9 +93,9 @@ export default function PageNumbersTool() {
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box>
             <Typography variant="subtitle2" fontWeight={600}>{file.name}</Typography>
-            <Typography variant="caption" color="text.secondary">{pageCount} pages</Typography>
+            <Typography variant="caption" color="text.secondary">{plural(pageCount, 'page')}</Typography>
           </Box>
-          <Button variant="text" color="inherit" size="small" onClick={() => setFile(null)}>Change</Button>
+          <Button variant="text" color="inherit" size="small" onClick={() => { setFile(null); setError('') }}>Change</Button>
         </Box>
 
         <TabGroup
@@ -124,7 +140,8 @@ export default function PageNumbersTool() {
           </>
         )}
 
-        <DownloadButton onClick={process} label="Apply & Download" disabled={processing} />
+        {error && <Alert severity="error" variant="outlined">{error}</Alert>}
+        <DownloadButton onClick={process} label="Apply & Download" disabled={processing || !pageCount} />
       </Paper>
     </Box>
   )

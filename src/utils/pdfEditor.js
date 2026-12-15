@@ -1,5 +1,6 @@
-import { getPdfjs } from './pdfUtils'
+import { getPdfjs, pdfjsAssetParams } from './pdfUtils'
 import { describeFont, sampleColors } from './pdfFonts'
+import { jpegForPdf } from '../specs/pdf/pdf-pages-jpeg.js'
 
 /**
  * Finds the editable text lines on a rendered page.
@@ -107,7 +108,7 @@ export async function applyPdfEdits(bytes, itemsByPage) {
 
   const pdfDoc = await PDFDocument.load(bytes.slice(), { ignoreEncryption: true })
   // pdf.js gives us the exact display<->PDF transform (handles /Rotate and MediaBox offsets)
-  const jsDoc = await pdfjs.getDocument({ data: bytes.slice() }).promise
+  const jsDoc = await pdfjs.getDocument({ ...pdfjsAssetParams(), data: bytes.slice() }).promise
   const pages = pdfDoc.getPages()
 
   // Closest standard font for edited existing text
@@ -189,7 +190,8 @@ export async function applyPdfEdits(bytes, itemsByPage) {
           })
         }
       } else if (it.type === 'image') {
-        const img = it.mime === 'image/png' ? await pdfDoc.embedPng(it.bytes) : await pdfDoc.embedJpg(it.bytes)
+        // A photo of a signature carries EXIF (GPS, phone, time): it goes in without it.
+        const img = it.mime === 'image/png' ? await pdfDoc.embedPng(it.bytes) : await pdfDoc.embedJpg(jpegForPdf(it.bytes))
         page.drawImage(img, box(it.x, it.y, it.w, it.h))
       } else if (it.type === 'text') {
         const lines = it.text.split('\n')

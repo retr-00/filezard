@@ -2,9 +2,12 @@ import React, { useState, useCallback } from 'react'
 import { Paper, Box, Typography, Button, Alert } from '@mui/material'
 import UploadZone, { DownloadButton, ProgressBar, TabGroup } from '../../components/UploadZone'
 import { pdfToDocx } from '../../utils/docConvert'
+import { convertServer, serverName } from '../../specs/pdf/pdf-pages-convert-server.js'
 
-// Optional conversion server (see /server). When unset, only private in-browser mode is offered.
-const API_URL = (import.meta.env.VITE_CONVERT_API_URL || '').replace(/\/$/, '')
+// Optional conversion server (see /server), set at build time. When unset (the default), only the
+// private in-browser mode is offered and nothing is ever uploaded.
+const SERVER = convertServer(import.meta.env?.VITE_CONVERT_API_URL)
+const API_URL = SERVER?.url || ''
 
 function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob)
@@ -25,7 +28,7 @@ async function convertOnServer(file, onProgress) {
   try {
     res = await fetch(`${API_URL}/convert/pdf-to-docx`, { method: 'POST', body: form })
   } catch {
-    throw new Error('Could not reach the conversion server. Try the Private mode instead.')
+    throw new Error(`Could not reach the conversion server at ${SERVER.host}. Try the Private mode instead.`)
   }
   onProgress(85)
   if (!res.ok) {
@@ -94,7 +97,7 @@ export default function PdfToWordTool() {
             <TabGroup
               tabs={[
                 { value: 'private', label: 'Private (in your browser)' },
-                { value: 'server', label: 'High fidelity (server)' },
+                { value: 'server', label: `Server (uploads to ${SERVER.host})` },
               ]}
               activeTab={mode}
               onTabChange={setMode}
@@ -104,8 +107,9 @@ export default function PdfToWordTool() {
 
         {mode === 'server' && API_URL ? (
           <Alert severity="warning" variant="outlined">
-            High fidelity mode uploads your PDF to our conversion server. It is converted and deleted immediately, and
-            never stored. Use Private mode if the file must not leave your device.
+            Server mode uploads your PDF to {serverName(SERVER)} and converts it there, so the file leaves this browser.
+            That server was chosen by whoever built this copy of Filezard, and it decides what happens to your file.
+            Use Private mode if the file must not leave your device.
           </Alert>
         ) : (
           <Typography variant="caption" color="text.secondary">
@@ -118,7 +122,11 @@ export default function PdfToWordTool() {
         {processing && <ProgressBar progress={progress} label={mode === 'server' ? 'Uploading & converting…' : 'Converting…'} />}
         {error && <Alert severity="error">{error}</Alert>}
 
-        <DownloadButton onClick={convert} label={processing ? 'Converting…' : 'Convert to Word'} disabled={processing} />
+        <DownloadButton
+          onClick={convert}
+          label={processing ? 'Converting…' : mode === 'server' && API_URL ? `Upload to ${SERVER.host} & convert` : 'Convert to Word'}
+          disabled={processing}
+        />
       </Paper>
     </Box>
   )

@@ -1,6 +1,27 @@
+import { cleanRenderedDocx } from '../specs/pdf/pdf-pages-docx-safety.js'
+
 export { pdfToDocx } from './pdfToWord'
 
 const PX_TO_PT = 0.75 // CSS px (96 dpi) -> PDF points (72 dpi)
+
+/**
+ * docx-preview sizes the <svg> of each VML shape from its contents in an animation frame, which
+ * may run before the cleaned document is attached. Size them again once it is laid out.
+ */
+function fitVmlShapes(host) {
+  for (const svg of host.querySelectorAll('svg')) {
+    if (svg.parentElement?.closest('svg')) continue
+    const shape = svg.firstElementChild
+    if (typeof shape?.getBBox !== 'function') continue
+    try {
+      const box = shape.getBBox()
+      if (box.width || box.height) {
+        svg.setAttribute('width', `${Math.ceil(box.x + box.width)}`)
+        svg.setAttribute('height', `${Math.ceil(box.y + box.height)}`)
+      }
+    } catch { /* not laid out: keep the size it has */ }
+  }
+}
 
 /**
  * Finds a row near `target` (searching upward) where every pixel is near-white,
@@ -27,24 +48,29 @@ function findCleanCut(ctx, width, target, minY) {
  * Converts a .docx file to a PDF entirely in the browser.
  * The document is laid out with docx-preview, rasterised page by page, and
  * packed into a PDF (text is rendered as images, so it is not selectable).
+ *
+ * A .docx is untrusted: it is laid out in a container that is not in the page yet, cleaned by
+ * cleanRenderedDocx() (no scripts, frames or outside addresses; see pdf-pages-docx-safety.js),
+ * and only then attached to be measured and drawn. Embedded HTML parts (altChunk) are not
+ * rendered at all; `onNotice` is told when a document has some.
  * @param {File|Blob} file - The .docx file.
  * @param {(progress: number) => void} [onProgress] - Progress callback (0-100).
+ * @param {{ onNotice?: (message: string) => void }} [options]
  * @returns {Promise<Uint8Array>} The PDF bytes.
  */
-export async function docxToPdf(file, onProgress = () => {}) {
+export async function docxToPdf(file, onProgress = () => {}, { onNotice } = {}) {
   const [{ renderAsync }, { default: html2canvas }, { PDFDocument }] = await Promise.all([
     import('docx-preview'),
     import('html2canvas-pro'),
     import('pdf-lib'),
   ])
 
-  // Lay the document out off-screen (must not be display:none, or nothing gets measured)
+  // Off-screen once attached (not display:none, or nothing gets measured). Not attached yet.
   const host = document.createElement('div')
   host.style.cssText = 'position:fixed;left:-20000px;top:0;background:#fff;'
-  document.body.appendChild(host)
 
   try {
-    await renderAsync(await file.arrayBuffer(), host, null, {
+    const doc = await renderAsync(await file.arrayBuffer(), host, null, {
       inWrapper: false,
       breakPages: true,
       ignoreLastRenderedPageBreak: false,
@@ -52,7 +78,16 @@ export async function docxToPdf(file, onProgress = () => {}) {
       useBase64URL: true,
       renderHeaders: true,
       renderFooters: true,
+      // An embedded HTML part would be shown in an <iframe srcdoc>, which runs its scripts.
+      renderAltChunks: false,
     })
+    cleanRenderedDocx(host)
+    document.body.appendChild(host)
+    fitVmlShapes(host)
+    const htmlParts = (doc?.documentPart?.rels || []).filter(rel => /afchunk$/i.test(String(rel?.type || ''))).length
+    if (htmlParts) {
+      onNotice?.(`This document has ${htmlParts === 1 ? 'a part' : `${htmlParts} parts`} stored as embedded web content (HTML), which ${htmlParts === 1 ? 'is' : 'are'} not in the PDF: embedded web content is never opened, for safety.`)
+    }
     if (document.fonts?.ready) await document.fonts.ready
     onProgress(10)
 

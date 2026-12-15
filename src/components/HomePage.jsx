@@ -1,10 +1,10 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useRef } from 'react'
 import {
   Box, Container, Typography, Tabs, Tab, Card, CardActionArea,
-  Grid, Chip, Divider, Avatar, Paper
+  Grid, Avatar, Paper, Button
 } from '@mui/material'
-import ImageIcon from '@mui/icons-material/Image'
-import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf'
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
+import SearchIcon from '@mui/icons-material/Search'
 import SecurityIcon from '@mui/icons-material/Security'
 import LockIcon from '@mui/icons-material/Lock'
 import DevicesIcon from '@mui/icons-material/Devices'
@@ -13,17 +13,20 @@ import MoneyOffIcon from '@mui/icons-material/MoneyOff'
 import CloudOffIcon from '@mui/icons-material/CloudOff'
 import TouchAppIcon from '@mui/icons-material/TouchApp'
 import FileDownloadIcon from '@mui/icons-material/FileDownload'
-import { toolCategories, getToolColor } from './Sidebar'
+import { InputBase } from '@mui/material'
+import { categories, allTools, searchTools } from '../registry'
 import AdBanner from './AdBanner'
 
+// On the "All Tools" tab each category shows its first tools and a link to the rest.
+const PREVIEW_COUNT = 10
+
 const TABS = [
-  { id: 'all', label: 'All Tools', icon: null },
-  { id: 'image', label: 'Image Tools', icon: <ImageIcon fontSize="small" /> },
-  { id: 'pdf', label: 'PDF Tools', icon: <PictureAsPdfIcon fontSize="small" /> },
+  { id: 'all', label: 'All Tools' },
+  ...categories.map(c => ({ id: c.id, label: c.short })),
 ]
 
 function ToolCard({ tool, onSelect, index }) {
-  const color = getToolColor(tool.id)
+  const color = tool.color
   return (
     <Card
       elevation={0}
@@ -33,7 +36,7 @@ function ToolCard({ tool, onSelect, index }) {
         borderColor: 'grey.200',
         transition: 'all 0.25s cubic-bezier(.4,0,.2,1)',
         animation: 'fadeIn 0.35s ease-out backwards',
-        animationDelay: `${index * 30}ms`,
+        animationDelay: `${Math.min(index, 12) * 30}ms`,
         '&:hover': {
           transform: 'translateY(-6px)',
           boxShadow: `0 12px 32px -8px ${color}30`,
@@ -87,12 +90,17 @@ function SectionHeader({ icon, title, subtitle, color }) {
 
 export default function HomePage({ onSelectTool }) {
   const [activeTab, setActiveTab] = useState('all')
+  const [query, setQuery] = useState('')
+  const matches = useMemo(() => searchTools(query, 200), [query])
+  const searching = query.trim().length > 0
+  const visibleCategories = activeTab === 'all' ? categories : categories.filter(c => c.id === activeTab)
+  const toolCount = allTools.length
+  const tabsRef = useRef(null)
 
-  const imageTools = toolCategories.find(c => c.id === 'image')?.tools || []
-  const pdfTools = toolCategories.find(c => c.id === 'pdf')?.tools || []
-
-  const showImage = activeTab === 'all' || activeTab === 'image'
-  const showPdf = activeTab === 'all' || activeTab === 'pdf'
+  const openCategory = (id) => {
+    setActiveTab(id)
+    tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   return (
     <Box sx={{ animation: 'fadeIn 0.35s ease-out' }}>
@@ -107,11 +115,11 @@ export default function HomePage({ onSelectTool }) {
           >
             Every tool you need to work with
             <br />
-            <Box component="span" sx={{ color: '#e5322d' }}>Images & PDFs</Box> in one place
+            <Box component="span" sx={{ color: '#e5322d' }}>files, text & data</Box> in one place
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 560, mx: 'auto', lineHeight: 1.7 }}>
-            Every tool you need to use PDFs and images, at your fingertips. All are{' '}
-            <strong>100% FREE</strong> and easy to use! Process files with just a few clicks — all in your browser.
+            {toolCount} tools for images, PDFs, video, text, data, code and everyday tasks. All are{' '}
+            <strong>100% FREE</strong> and easy to use — and they all run in your browser.
           </Typography>
 
           {/* Trust Badges */}
@@ -126,7 +134,7 @@ export default function HomePage({ onSelectTool }) {
           >
             {[
               { icon: <LockIcon sx={{ fontSize: 16, color: '#15803d' }} />, label: 'Files stay in your browser', bg: '#f0fdf4', border: '#bbf7d0', color: '#15803d' },
-              { icon: <SecurityIcon sx={{ fontSize: 16, color: '#1d4ed8' }} />, label: '100% Safe & Private', bg: '#eff6ff', border: '#bfdbfe', color: '#1d4ed8' },
+              { icon: <SecurityIcon sx={{ fontSize: 16, color: '#1d4ed8' }} />, label: 'Private by design', bg: '#eff6ff', border: '#bfdbfe', color: '#1d4ed8' },
               { icon: <MoneyOffIcon sx={{ fontSize: 16, color: '#7c3aed' }} />, label: 'Always Free · No signup', bg: '#f5f3ff', border: '#ddd6fe', color: '#7c3aed' },
               { icon: <BoltIcon sx={{ fontSize: 16, color: '#b45309' }} />, label: 'Instant processing', bg: '#fffbeb', border: '#fde68a', color: '#b45309' },
               { icon: <DevicesIcon sx={{ fontSize: 16, color: '#0e7490' }} />, label: 'Works on any device', bg: '#ecfeff', border: '#a5f3fc', color: '#0e7490' },
@@ -149,15 +157,35 @@ export default function HomePage({ onSelectTool }) {
         </Container>
       </Box>
 
-      {/* Tabs */}
-      <Box sx={{ bgcolor: '#fff', display: 'flex', justifyContent: 'center', pb: 1 }}>
+      {/* Search */}
+      <Box sx={{ bgcolor: '#fff', display: 'flex', justifyContent: 'center', px: 2, pb: 2 }}>
         <Paper
           elevation={0}
-          sx={{ bgcolor: '#f5f5f5', borderRadius: 5, p: 0.5 }}
+          sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%', maxWidth: 560, px: 2, py: 1, borderRadius: 50, border: '1px solid #e5e7eb', bgcolor: '#fafafa' }}
+        >
+          <SearchIcon sx={{ color: '#999' }} />
+          <InputBase
+            fullWidth
+            placeholder={`Search ${toolCount} tools — e.g. merge pdf, word counter, qr code`}
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            inputProps={{ 'aria-label': 'Search tools' }}
+          />
+        </Paper>
+      </Box>
+
+      {/* Tabs */}
+      <Box ref={tabsRef} sx={{ bgcolor: '#fff', display: 'flex', justifyContent: 'center', pb: 1, px: 1, scrollMarginTop: 72, visibility: searching ? 'hidden' : 'visible' }}>
+        <Paper
+          elevation={0}
+          sx={{ bgcolor: '#f5f5f5', borderRadius: 5, p: 0.5, maxWidth: '100%' }}
         >
           <Tabs
             value={activeTab}
             onChange={(_, v) => setActiveTab(v)}
+            variant="scrollable"
+            scrollButtons="auto"
+            allowScrollButtonsMobile
             TabIndicatorProps={{ style: { display: 'none' } }}
             sx={{
               minHeight: 40,
@@ -180,7 +208,7 @@ export default function HomePage({ onSelectTool }) {
             }}
           >
             {TABS.map(tab => (
-              <Tab key={tab.id} value={tab.id} label={tab.label} icon={tab.icon} iconPosition="start" />
+              <Tab key={tab.id} value={tab.id} label={tab.label} />
             ))}
           </Tabs>
         </Paper>
@@ -190,89 +218,88 @@ export default function HomePage({ onSelectTool }) {
 
       {/* Tools Grid */}
       <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
-        {/* Image Tools Section */}
-        {showImage && (
-          <Box sx={{ mb: showPdf ? 6 : 0 }}>
-            <SectionHeader
-              icon={<ImageIcon sx={{ color: '#4a90d9' }} />}
-              title="Image Tools"
-              subtitle="Resize, compress, convert, and edit your images"
-              color="#4a90d9"
-            />
-            <Grid container spacing={2.5}>
-              {imageTools.map((tool, i) => (
-                <Grid size={{ xs: 6, sm: 4, md: 3, lg: 2.4 }} key={tool.id}>
-                  <ToolCard tool={tool} onSelect={onSelectTool} index={i} />
-                </Grid>
-              ))}
-            </Grid>
-          </Box>
-        )}
-
-        {showImage && showPdf && (
-          <Box sx={{ mb: 4 }}>
-            <Divider sx={{ mb: 3 }}>
-              <Chip label="PDF Tools Below" size="small" sx={{ color: '#999', fontWeight: 500 }} />
-            </Divider>
-
-            {/* ── How It Works — publisher content surrounding the ad ── */}
-            <Box
-              sx={{
-                bgcolor: '#f9fafb', borderRadius: 3, p: { xs: 3, md: 4 },
-                border: '1px solid #eee', mb: 3,
-              }}
-            >
-              <Typography variant="h6" fontWeight={700} color="text.primary" sx={{ mb: 2, textAlign: 'center' }}>
-                How Filezard Works
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mb: 3, maxWidth: 560, mx: 'auto', lineHeight: 1.7 }}>
-                Filezard processes every file entirely in your browser using JavaScript — nothing is ever uploaded to a server.
-                Pick a tool, drop your file in, and download the result in seconds.
-              </Typography>
-
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 2, md: 4 } }}>
-                {[
-                  { icon: <TouchAppIcon sx={{ fontSize: 28, color: '#4a90d9' }} />, title: '1. Choose a Tool', text: 'Browse 25 free tools for images and PDFs above.' },
-                  { icon: <CloudOffIcon sx={{ fontSize: 28, color: '#27ae60' }} />, title: '2. Add Your File', text: 'Drag & drop or click to upload — files stay on your device.' },
-                  { icon: <FileDownloadIcon sx={{ fontSize: 28, color: '#e5322d' }} />, title: '3. Download', text: 'Get your processed file instantly. No sign-up, no limits.' },
-                ].map(({ icon, title, text }) => (
-                  <Box key={title} sx={{ textAlign: 'center', maxWidth: 180 }}>
-                    <Avatar sx={{ width: 52, height: 52, bgcolor: '#fff', border: '1px solid #eee', mx: 'auto', mb: 1 }}>
-                      {icon}
-                    </Avatar>
-                    <Typography variant="subtitle2" fontWeight={700} color="text.primary" gutterBottom>
-                      {title}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.5 }}>
-                      {text}
-                    </Typography>
-                  </Box>
-                ))}
-              </Box>
-            </Box>
-
-            {/* Ad removed from between-tools divider — moved to content-heavy sections below */}
-          </Box>
-        )}
-
-        {/* PDF Tools Section */}
-        {showPdf && (
+        {searching ? (
           <Box>
-            <SectionHeader
-              icon={<PictureAsPdfIcon sx={{ color: '#e5322d' }} />}
-              title="PDF Tools"
-              subtitle="Merge, split, compress, and manage your PDF documents"
-              color="#e5322d"
-            />
+            <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 2 }}>
+              {matches.length ? `${matches.length} tool${matches.length === 1 ? '' : 's'} match “${query.trim()}”` : `No tools match “${query.trim()}”`}
+            </Typography>
             <Grid container spacing={2.5}>
-              {pdfTools.map((tool, i) => (
+              {matches.map((tool, i) => (
                 <Grid size={{ xs: 6, sm: 4, md: 3, lg: 2.4 }} key={tool.id}>
                   <ToolCard tool={tool} onSelect={onSelectTool} index={i} />
                 </Grid>
               ))}
             </Grid>
           </Box>
-        )}
+        ) : visibleCategories.map((category, index) => (
+          <Box key={category.id} sx={{ mb: 6 }}>
+            <SectionHeader
+              icon={<category.icon size={22} style={{ color: category.color }} />}
+              title={category.name}
+              subtitle={category.subtitle}
+              color={category.color}
+            />
+            <Grid container spacing={2.5}>
+              {(activeTab === 'all' ? category.tools.slice(0, PREVIEW_COUNT) : category.tools).map((tool, i) => (
+                <Grid size={{ xs: 6, sm: 4, md: 3, lg: 2.4 }} key={tool.id}>
+                  <ToolCard tool={tool} onSelect={onSelectTool} index={i} />
+                </Grid>
+              ))}
+            </Grid>
+            {activeTab === 'all' && category.tools.length > PREVIEW_COUNT && (
+              <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2.5 }}>
+                <Button
+                  variant="outlined"
+                  endIcon={<ArrowForwardIcon />}
+                  onClick={() => openCategory(category.id)}
+                  sx={{ textTransform: 'none', fontWeight: 600, borderRadius: 50, px: 3, color: category.color, borderColor: category.color + '66', '&:hover': { borderColor: category.color, bgcolor: category.color + '0d' } }}
+                >
+                  See all {category.tools.length} {category.name}
+                </Button>
+              </Box>
+            )}
+
+            {activeTab === 'all' && index === 0 && (
+              <Box sx={{ mt: 6 }}>
+                {/* ── How It Works — publisher content ── */}
+                <Box
+                  sx={{
+                    bgcolor: '#f9fafb', borderRadius: 3, p: { xs: 3, md: 4 },
+                    border: '1px solid #eee',
+                  }}
+                >
+                  <Typography variant="h6" fontWeight={700} color="text.primary" sx={{ mb: 2, textAlign: 'center' }}>
+                    How Filezard Works
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mb: 3, maxWidth: 560, mx: 'auto', lineHeight: 1.7 }}>
+                    Filezard runs every tool in your browser using JavaScript, so your files are never uploaded to our servers.
+                    Pick a tool, add your file or text, and get the result in seconds.
+                  </Typography>
+
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: { xs: 2, md: 4 } }}>
+                    {[
+                      { icon: <TouchAppIcon sx={{ fontSize: 28, color: '#4a90d9' }} />, title: '1. Choose a Tool', text: `Browse or search ${toolCount} free tools.` },
+                      { icon: <CloudOffIcon sx={{ fontSize: 28, color: '#27ae60' }} />, title: '2. Add Your Input', text: 'Drop a file or paste text — it stays on your device.' },
+                      { icon: <FileDownloadIcon sx={{ fontSize: 28, color: '#e5322d' }} />, title: '3. Get the Result', text: 'Download or copy it instantly. No sign-up, no limits.' },
+                    ].map(({ icon, title, text }) => (
+                      <Box key={title} sx={{ textAlign: 'center', maxWidth: 180 }}>
+                        <Avatar sx={{ width: 52, height: 52, bgcolor: '#fff', border: '1px solid #eee', mx: 'auto', mb: 1 }}>
+                          {icon}
+                        </Avatar>
+                        <Typography variant="subtitle2" fontWeight={700} color="text.primary" gutterBottom>
+                          {title}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.5 }}>
+                          {text}
+                        </Typography>
+                      </Box>
+                    ))}
+                  </Box>
+                </Box>
+              </Box>
+            )}
+          </Box>
+        ))}
       </Container>
 
       {/* Why Choose Filezard */}
@@ -335,12 +362,12 @@ export default function HomePage({ onSelectTool }) {
             Frequently Asked Questions
           </Typography>
           {[
-            { q: 'Is Filezard really free?', a: 'Yes, all 25 tools are completely free with no limits, no watermarks, and no premium tiers. We sustain the service through unobtrusive advertising.' },
+            { q: 'Is Filezard really free?', a: `Yes, all ${toolCount} tools are completely free with no limits, no watermarks, and no premium tiers. We sustain the service through unobtrusive advertising.` },
             { q: 'Are my files safe?', a: 'Absolutely. Your files are processed 100% locally in your browser using JavaScript. They are never uploaded to any server — not ours, not anyone else\'s. Your data stays on your device.' },
             { q: 'Do I need to create an account?', a: 'No. Filezard requires no registration, no email, and no personal information. Just open a tool and start working immediately.' },
-            { q: 'What file formats are supported?', a: 'Image tools support JPG, PNG, WebP, GIF, and BMP. PDF tools work with standard PDF files. You can convert between image formats freely.' },
+            { q: 'What file formats are supported?', a: 'Images (JPG, PNG, WebP, GIF, BMP, and AVIF or HEIC where your browser can open them), PDF and Word files, video and audio (MP4, WebM, MOV, WAV, MP3 and more, depending on your browser), text, CSV, JSON, YAML, ZIP archives, fonts and SVG.' },
             { q: 'Does Filezard work on mobile?', a: 'Yes. Filezard is fully responsive and works on smartphones and tablets in any modern web browser, including Safari on iOS and Chrome on Android.' },
-            { q: 'Is there a file size limit?', a: 'There is no hard limit. Since files are processed locally, the only constraint is your device\'s available memory. Most devices handle files up to several hundred megabytes without issues.' },
+            { q: 'Is there a file size limit?', a: 'There is no upload limit, because nothing is uploaded. The real limit is your device\'s memory: most devices handle files of several hundred megabytes, and a few tools state their own limits (for example PDFs up to 400 MB and ZIP files up to 2 GB).' },
           ].map(({ q, a }) => (
             <Box key={q} sx={{ mb: 3 }}>
               <Typography variant="subtitle2" fontWeight={700} color="text.primary" gutterBottom>
@@ -363,7 +390,7 @@ export default function HomePage({ onSelectTool }) {
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2, flexWrap: 'wrap', mb: 1.5 }}>
-          {['No uploads', 'No sign-up', 'No tracking', '100% Free', 'Works offline'].map(tag => (
+          {['No uploads', 'No sign-up', 'Open source', '100% Free', 'Runs in your browser'].map(tag => (
             <Typography key={tag} variant="caption" sx={{ color: '#999', fontSize: '0.7rem' }}>
               ✓ {tag}
             </Typography>

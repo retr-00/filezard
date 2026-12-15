@@ -10,9 +10,42 @@ import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile'
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf'
 import ImageIcon from '@mui/icons-material/Image'
 import DownloadIcon from '@mui/icons-material/Download'
+import AudioFileIcon from '@mui/icons-material/AudioFile'
+import VideoFileIcon from '@mui/icons-material/VideoFile'
+import { formatBytes } from '../specs/util.js'
+import { previewUrl } from '../utils/imagePreview.js'
+
+const WILDCARD_NAMES = { 'image/*': 'Images', 'video/*': 'Videos', 'audio/*': 'Audio', 'text/*': 'Text files' }
+
+/** "Supported: PDF, DOCX" from an accept string like ".pdf,application/pdf,.docx". */
+export function acceptLabel(accept) {
+  const parts = String(accept || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
+  if (!parts.length || parts.some(p => p === '*/*' || p === '*')) return 'All file types'
+  const hasExtensions = parts.some(p => p.startsWith('.'))
+  const names = []
+  for (const p of parts) {
+    if (WILDCARD_NAMES[p]) names.push(WILDCARD_NAMES[p])
+    else if (p.startsWith('.')) names.push(p.slice(1).toUpperCase())
+    else if (!hasExtensions && p.includes('/')) {
+      const sub = p.split('/')[1].replace(/^x-/, '')
+      if (/^[a-z0-9]{2,5}$/.test(sub)) names.push(sub.toUpperCase())
+    }
+  }
+  return names.length ? `Supported: ${[...new Set(names)].join(', ')}` : 'All file types'
+}
+
+/** Whether a file matches an accept string such as '.pdf,application/pdf', 'image/*' or '*\/*'. */
+export function matchesAccept(file, accept) {
+  const parts = String(accept || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
+  if (!parts.length || parts.includes('*/*') || parts.includes('*')) return true
+  const name = String(file?.name || '').toLowerCase()
+  const type = String(file?.type || '').toLowerCase()
+  return parts.some(p => (p.startsWith('.') ? name.endsWith(p) : p.endsWith('/*') ? type.startsWith(p.slice(0, -1)) : type === p))
+}
 
 export default function UploadZone({ accept, multiple, onFiles, maxFiles, children, label }) {
   const [dragOver, setDragOver] = useState(false)
+  const [rejected, setRejected] = useState('')
   const inputRef = useRef(null)
 
   const handleFiles = useCallback((fileList) => {
@@ -27,8 +60,14 @@ export default function UploadZone({ accept, multiple, onFiles, maxFiles, childr
   const onDrop = useCallback((e) => {
     e.preventDefault()
     setDragOver(false)
-    if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files)
-  }, [handleFiles])
+    const dropped = Array.from(e.dataTransfer.files || [])
+    if (!dropped.length) return
+    // The file picker only offers matching files; a drop can bring anything.
+    const usable = dropped.filter(file => matchesAccept(file, accept))
+    const left = dropped.length - usable.length
+    setRejected(left ? `${left === 1 ? 'That file is' : `${left} of those files are`} not a type this tool opens (${acceptLabel(accept).replace(/^Supported: /, '')}).` : '')
+    if (usable.length) handleFiles(usable)
+  }, [handleFiles, accept])
 
   const onDragOver = useCallback((e) => {
     e.preventDefault()
@@ -86,9 +125,12 @@ export default function UploadZone({ accept, multiple, onFiles, maxFiles, childr
             {label || 'Drop files here or click to browse'}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {accept ? `Supported: ${accept}` : 'All files supported'}
+            {acceptLabel(accept)}
             {multiple ? ' \u2022 Multiple files allowed' : ''}
           </Typography>
+          {rejected && (
+            <Typography variant="body2" role="alert" sx={{ color: '#b42318', mt: 1 }}>{rejected}</Typography>
+          )}
         </Box>
         <Button
           variant="contained"
@@ -116,11 +158,15 @@ export function FilePreview({ file, onRemove }) {
   const [preview, setPreview] = useState(null)
 
   React.useEffect(() => {
-    if (isImage) {
-      const url = URL.createObjectURL(file)
-      setPreview(url)
-      return () => URL.revokeObjectURL(url)
-    }
+    if (!isImage) return undefined
+    // SVGs get a data: URL so their scripts can never run as this site (see utils/imagePreview.js).
+    let cancelled = false
+    let revoke = () => {}
+    previewUrl(file).then((p) => {
+      if (cancelled) p.revoke()
+      else { revoke = p.revoke; setPreview(p.url) }
+    }).catch(() => {})
+    return () => { cancelled = true; revoke() }
   }, [file, isImage])
 
   return (
@@ -141,19 +187,27 @@ export function FilePreview({ file, onRemove }) {
         />
       ) : (
         <Avatar variant="rounded" sx={{ width: 44, height: 44, bgcolor: isPdf ? '#fde8e8' : '#e8f0fd' }}>
-          {isPdf ? <PictureAsPdfIcon sx={{ color: '#e5322d', fontSize: 20 }} /> : <ImageIcon sx={{ color: '#4a90d9', fontSize: 20 }} />}
+          {isPdf
+            ? <PictureAsPdfIcon sx={{ color: '#e5322d', fontSize: 20 }} />
+            : isImage
+              ? <ImageIcon sx={{ color: '#4a90d9', fontSize: 20 }} />
+              : file.type.startsWith('audio/')
+                ? <AudioFileIcon sx={{ color: '#4a90d9', fontSize: 20 }} />
+                : file.type.startsWith('video/')
+                  ? <VideoFileIcon sx={{ color: '#4a90d9', fontSize: 20 }} />
+                  : <InsertDriveFileIcon sx={{ color: '#4a90d9', fontSize: 20 }} />}
         </Avatar>
       )}
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography variant="body2" fontWeight={500} noWrap color="text.primary">
+        <Typography variant="body2" fontWeight={500} noWrap color="text.primary" title={file.name}>
           {file.name}
         </Typography>
         <Typography variant="caption" color="text.secondary">
-          {(file.size / 1024).toFixed(1)} KB
+          {formatBytes(file.size)}
         </Typography>
       </Box>
       {onRemove && (
-        <IconButton size="small" onClick={onRemove} sx={{ color: 'grey.400', '&:hover': { color: '#e5322d', bgcolor: '#fef2f2' } }}>
+        <IconButton size="small" onClick={onRemove} aria-label={`Remove ${file.name}`} sx={{ color: 'grey.400', '&:hover': { color: '#e5322d', bgcolor: '#fef2f2' } }}>
           <CloseIcon fontSize="small" />
         </IconButton>
       )}
