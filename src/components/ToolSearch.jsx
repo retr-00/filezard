@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Dialog, Box, InputBase, List, ListItemButton, ListItemIcon, ListItemText, Avatar, Typography } from '@mui/material'
-import SearchIcon from '@mui/icons-material/Search'
+import { Search, X } from 'lucide-react'
 import { searchTools, getCategory } from '../registry'
 
 // Tool search dialog, opened from the navbar or with Ctrl/Cmd+K.
@@ -29,6 +29,7 @@ export default function ToolSearch({ open, onClose, onSelectTool }) {
   }
 
   const onKeyDown = (e) => {
+    if (!results.length || e.nativeEvent.isComposing) return
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       setActive(i => Math.min(i + 1, results.length - 1))
@@ -43,6 +44,7 @@ export default function ToolSearch({ open, onClose, onSelectTool }) {
 
   return (
     <Dialog
+      aria-label="Search tools"
       open={open}
       onClose={onClose}
       fullWidth
@@ -50,7 +52,7 @@ export default function ToolSearch({ open, onClose, onSelectTool }) {
       slotProps={{ paper: { sx: { borderRadius: 3, position: 'absolute', top: { xs: 16, sm: 72 }, m: { xs: 1, sm: 4 } } } }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 1.5, borderBottom: '1px solid #eee' }}>
-        <SearchIcon sx={{ color: 'text.secondary' }} />
+        <Search size={22} color="#647488" />
         <InputBase
           autoFocus
           fullWidth
@@ -60,6 +62,7 @@ export default function ToolSearch({ open, onClose, onSelectTool }) {
           onKeyDown={onKeyDown}
           inputProps={{ 'aria-label': 'Search tools' }}
         />
+        <button className="icon-action" aria-label="Close search" onClick={onClose}><X size={19} /></button>
       </Box>
       <List ref={listRef} dense sx={{ maxHeight: 420, overflowY: 'auto', py: 0.5 }}>
         {query.trim() && results.length === 0 && (
@@ -100,17 +103,17 @@ export default function ToolSearch({ open, onClose, onSelectTool }) {
 }
 
 /** Opens the search dialog on Ctrl/Cmd+K. */
-export function useSearchShortcut(setOpen) {
+export function useSearchShortcut(openSearch) {
   useEffect(() => {
     const onKey = (e) => {
       // A tool that uses Ctrl/Cmd+K itself (for example the Markdown editor's link shortcut) wins.
       if (e.defaultPrevented) return
       if ((e.ctrlKey || e.metaKey) && e.key?.toLowerCase() === 'k') {
         e.preventDefault()
-        setOpen(true)
+        openSearch()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [setOpen])
+  }, [openSearch])
 }

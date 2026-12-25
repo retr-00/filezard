@@ -18,7 +18,7 @@ export default function AboutPage() {
       <Box sx={{ bgcolor: '#fff', pt: { xs: 5, md: 7 }, pb: { xs: 4, md: 5 }, textAlign: 'center' }}>
         <Container maxWidth="md">
           <Typography variant="h3" component="h1" fontWeight={800} sx={{ fontSize: { xs: '1.75rem', md: '2.5rem' }, mb: 2, color: '#1a1a2e' }}>
-            About <Box component="span" sx={{ color: '#e5322d' }}>Filezard</Box>
+            About <Box component="span" sx={{ color: 'primary.main' }}>Filezard</Box>
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 600, mx: 'auto', lineHeight: 1.8 }}>
             Filezard is a free, open-source suite of {toolCount} tools for images, PDFs, video and audio, text,

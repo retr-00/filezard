@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react'
-import { Paper, Box, Button, Typography, Checkbox, FormControlLabel } from '@mui/material'
+import { Alert, Paper, Box, Button, Typography, Checkbox, FormControlLabel } from '@mui/material'
 import UploadZone, { DownloadButton, Slider, NumberInput, Select, TabGroup } from '../../components/UploadZone'
 import { loadImage, canvasToBlob, downloadBlob } from '../../utils/imageUtils'
 
@@ -31,8 +31,8 @@ export default function ResizeTool() {
   const handleFile = useCallback(async (files) => {
     const f = files[0]
     if (!f) return
-    setFile(f)
     const img = await loadImage(f)
+    setFile(f)
     setImage(img)
     setWidth(img.naturalWidth)
     setHeight(img.naturalHeight)
@@ -60,13 +60,15 @@ export default function ResizeTool() {
     if (lockRatio) setWidth(Math.round(h * aspectRatio))
   }, [lockRatio, aspectRatio])
 
+  const validSize = mode === 'percentage' || [width, height].every(n => Number.isInteger(n) && n >= 1 && n <= 10000)
+
   const processAndDownload = useCallback(async () => {
-    if (!image) return
+    if (!image || !validSize) return
     const canvas = document.createElement('canvas')
     let w, h
     if (mode === 'percentage') {
-      w = Math.round(image.naturalWidth * percentage / 100)
-      h = Math.round(image.naturalHeight * percentage / 100)
+      w = Math.max(1, Math.round(image.naturalWidth * percentage / 100))
+      h = Math.max(1, Math.round(image.naturalHeight * percentage / 100))
     } else {
       w = width
       h = height
@@ -78,7 +80,7 @@ export default function ResizeTool() {
     const blob = await canvasToBlob(canvas, file.type || 'image/png')
     const ext = file.name.split('.').pop()
     downloadBlob(blob, `resized_${w}x${h}.${ext}`)
-  }, [image, file, mode, width, height, percentage])
+  }, [image, file, mode, width, height, percentage, validSize])
 
   // Live preview
   useEffect(() => {
@@ -86,15 +88,16 @@ export default function ResizeTool() {
     const canvas = document.createElement('canvas')
     let w, h
     if (mode === 'percentage') {
-      w = Math.round(image.naturalWidth * percentage / 100)
-      h = Math.round(image.naturalHeight * percentage / 100)
+      w = Math.max(1, Math.round(image.naturalWidth * percentage / 100))
+      h = Math.max(1, Math.round(image.naturalHeight * percentage / 100))
     } else {
       w = width
       h = height
     }
     if (w <= 0 || h <= 0) return
-    canvas.width = Math.min(w, 800)
-    canvas.height = Math.min(h, 600)
+    const scale = Math.min(1, 800 / w, 600 / h)
+    canvas.width = Math.max(1, Math.round(w * scale))
+    canvas.height = Math.max(1, Math.round(h * scale))
     const ctx = canvas.getContext('2d')
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
     setPreviewUrl(canvas.toDataURL())
@@ -144,11 +147,12 @@ export default function ResizeTool() {
             </Typography>
             <br />
             <Typography variant="caption" color="text.secondary">
-              New: {mode === 'percentage' ? `${Math.round(image?.naturalWidth * percentage / 100)} × ${Math.round(image?.naturalHeight * percentage / 100)}` : `${width} × ${height}`}
+              New: {mode === 'percentage' ? `${Math.max(1, Math.round(image?.naturalWidth * percentage / 100))} × ${Math.max(1, Math.round(image?.naturalHeight * percentage / 100))}` : `${width} × ${height}`}
             </Typography>
           </Paper>
 
-          <DownloadButton onClick={processAndDownload} label="Download Resized" />
+          {!validSize && <Alert severity="warning">Use whole numbers from 1 to 10,000 pixels for each dimension.</Alert>}
+          <DownloadButton disabled={!validSize} onClick={processAndDownload} label="Download Resized" />
           <Button
             fullWidth
             onClick={() => { setFile(null); setImage(null); setPreviewUrl(null) }}

@@ -2,16 +2,14 @@
 
 > Free, privacy-first toolkit for images, PDFs, video, text, data and code — **[filezard.com](https://filezard.com)**
 
-**500+ tools. Zero uploads. 100% free.**
-Every file you process stays on your device. Nothing is ever sent to a server.
+**500+ free tools. No account needed.**
+Most tools process your files directly in your browser.
 
 ---
 
 ## What is Filezard?
 
-Filezard is a browser-based toolkit for everyday file, text and data jobs: images, PDFs, video and audio, text, CSV/JSON/YAML, developer utilities, design and CSS generators, security tools, calculators, and more. Open a tool, drop your file in or paste your text, adjust settings, and download the result — all within seconds, entirely on your machine.
-
-No account. No file size limits enforced by a server. No waiting for uploads or downloads. Because there are none.
+Filezard is a browser-based toolkit for files, images, PDFs, media, text, data and code. Browse a category or press **Ctrl+K** (⌘K on Mac) to search by name or task. Press Enter to open the top match. Star tools you use often to keep them in Favorites. Recent lists up to 20 tools from this tab.
 
 ---
 
@@ -41,28 +39,15 @@ Every tool page explains what it does, and the full list is searchable in the ap
 
 ## Privacy
 
-**Nothing is stored. Nothing is uploaded. Everything is processed locally.**
-
-Filezard runs entirely inside your browser using JavaScript and WebAssembly. Your files never leave your device — not to our servers, not to any third party. Once the page loads, the tools work even if you go offline.
-
-| | Filezard | Cloud-based tools |
-|---|---|---|
-| File privacy | Files never leave your device | Uploaded to remote servers |
-| Speed | Instant (local processing) | Depends on your connection |
-| File size limit | Limited only by your device RAM | Often 10–50 MB caps |
-| Account required | No | Usually yes |
-| Daily usage limit | Unlimited | Free tiers are restricted |
-| Works offline | Yes | No |
+Tools run locally by default. Tools that use the network explain what they send. The optional server mode for PDF to Word requires an explicit choice. Filezard stores favorite tool IDs in local storage and recent tool IDs in session storage. Neither list contains filenames, file contents or search queries. Clear recent tools from the Recent view and remove favorites with the star button.
 
 ---
 
 ## Screenshots
 
-![Filezard homepage — hero section with trust badges and tool tabs](public/screenshots/hero.png)
+![Filezard directory with search, favorites, categories and popular tools](docs/directory.png)
 
-![Filezard sidebar showing all image and PDF tools](public/screenshots/sidebar.png)
-
-![Why Choose Filezard — feature comparison table](public/screenshots/comparison.png)
+[Mobile directory](docs/directory-mobile.png) · [Merge PDFs workspace](docs/merge-pdfs.png)
 
 > Visit **[filezard.com](https://filezard.com)** to try all tools live.
 
@@ -88,7 +73,7 @@ Filezard runs entirely inside your browser using JavaScript and WebAssembly. You
 
 ### Prerequisites
 
-- Node.js v18+
+- Node.js 20.19+ or 22.12+
 - npm or yarn
 
 ### Install & run
@@ -105,6 +90,23 @@ npm run dev
 ```bash
 npm run build
 ```
+
+### Testing
+
+Run these commands from the project root. Use an installed Google Chrome or set the `CHROME` environment variable to a Chromium executable. The extended workflows also use `ffmpeg` and `ffprobe` on PATH with H.264 and AAC support.
+
+```bash
+npm test
+npm run build
+npm run test:browser
+npm run test:workflows
+```
+
+- `npm test` runs the Node tests, including the assembled registry checks.
+- `npm run test:browser` checks navigation, search, favorites, sorting and every tool page at desktop and phone widths. Desktop checks also exercise the shared tool components with generated inputs and examples, then verify downloads from the original image and PDF tools.
+- `npm run test:workflows` covers the remaining custom tools and exercises media and archive workflows. It uses simulated camera, microphone and screen capture, a local HTTP endpoint, and generated files. The browser checks block external requests. They do not test an external PDF conversion server or physical hardware.
+
+To rerun selected checks, pass tool IDs directly to the relevant script, for example `node scripts/check-browser.mjs word-counter resize` or `node scripts/check-workflows.mjs trim-video`.
 
 ### Optional: high-fidelity PDF to Word server
 

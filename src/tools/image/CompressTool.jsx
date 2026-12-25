@@ -26,9 +26,9 @@ export default function CompressTool() {
   const handleFile = useCallback(async (files) => {
     const f = files[0]
     if (!f) return
-    setFile(f)
     setOriginalSize(f.size)
     const img = await loadImage(f)
+    setFile(f)
     setImage(img)
     setPreviewUrl(URL.createObjectURL(f))
     setActivePreset(null)

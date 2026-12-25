@@ -22,19 +22,19 @@ export default function CropTool() {
   const [dragType, setDragType] = useState(null)
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 })
   const canvasRef = useRef(null)
-  const containerRef = useRef(null)
   const [displayScale, setDisplayScale] = useState(1)
 
   const handleFile = useCallback(async (files) => {
     const f = files[0]
     if (!f) return
-    setFile(f)
     const img = await loadImage(f)
+    setFile(f)
+    setAspectPreset('free')
     setImage(img)
     const s = Math.min(400 / img.naturalWidth, 400 / img.naturalHeight, 1)
     setDisplayScale(s)
-    const cw = Math.round(img.naturalWidth * s * 0.6)
-    const ch = Math.round(img.naturalHeight * s * 0.6)
+    const cw = Math.max(1, Math.round(img.naturalWidth * s * 0.6))
+    const ch = Math.max(1, Math.round(img.naturalHeight * s * 0.6))
     setCrop({
       x: Math.round((img.naturalWidth * s - cw) / 2),
       y: Math.round((img.naturalHeight * s - ch) / 2),
@@ -46,8 +46,8 @@ export default function CropTool() {
   useEffect(() => {
     if (!image || !canvasRef.current) return
     const canvas = canvasRef.current
-    const w = Math.round(image.naturalWidth * displayScale)
-    const h = Math.round(image.naturalHeight * displayScale)
+    const w = Math.max(1, Math.round(image.naturalWidth * displayScale))
+    const h = Math.max(1, Math.round(image.naturalHeight * displayScale))
     canvas.width = w
     canvas.height = h
     const ctx = canvas.getContext('2d')
@@ -94,10 +94,25 @@ export default function CropTool() {
 
   const getMousePos = (e) => {
     const rect = canvasRef.current.getBoundingClientRect()
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top }
+    return {
+      x: (e.clientX - rect.left) * canvasRef.current.width / rect.width,
+      y: (e.clientY - rect.top) * canvasRef.current.height / rect.height,
+    }
   }
 
-  const onMouseDown = (e) => {
+  const changeAspect = value => {
+    setAspectPreset(value)
+    if (value === 'free') return
+    const [a, b] = value.split(':').map(Number)
+    setCrop(prev => {
+      const w = Math.min(prev.w, prev.h * a / b)
+      const h = w * b / a
+      return { x: prev.x + (prev.w - w) / 2, y: prev.y + (prev.h - h) / 2, w, h }
+    })
+  }
+
+  const onPointerDown = (e) => {
+    e.currentTarget.setPointerCapture(e.pointerId)
     const pos = getMousePos(e)
     const hs = 10
     // Check corners first
@@ -124,41 +139,38 @@ export default function CropTool() {
     }
   }
 
-  const onMouseMove = (e) => {
+  const onPointerMove = (e) => {
     if (!dragging) return
     const pos = getMousePos(e)
     const dx = pos.x - dragStart.x
     const dy = pos.y - dragStart.y
-    const maxW = Math.round(image.naturalWidth * displayScale)
-    const maxH = Math.round(image.naturalHeight * displayScale)
+    const maxW = Math.max(1, Math.round(image.naturalWidth * displayScale))
+    const maxH = Math.max(1, Math.round(image.naturalHeight * displayScale))
 
     setCrop(prev => {
       let { x, y, w, h } = prev
       if (dragType === 'move') {
         x = Math.max(0, Math.min(maxW - w, x + dx))
         y = Math.max(0, Math.min(maxH - h, y + dy))
-      } else if (dragType === 'se') {
-        w = Math.max(20, Math.min(maxW - x, w + dx))
-        h = aspectPreset !== 'free' ? w / getAspectNum() : Math.max(20, Math.min(maxH - y, h + dy))
-      } else if (dragType === 'sw') {
-        const newW = Math.max(20, w - dx)
-        x = x + w - newW
-        w = newW
-        h = aspectPreset !== 'free' ? w / getAspectNum() : Math.max(20, Math.min(maxH - y, h + dy))
-      } else if (dragType === 'ne') {
-        w = Math.max(20, Math.min(maxW - x, w + dx))
-        const newH = aspectPreset !== 'free' ? w / getAspectNum() : Math.max(20, h - dy)
-        y = y + h - newH
-        h = newH
-      } else if (dragType === 'nw') {
-        const newW = Math.max(20, w - dx)
-        const newH = aspectPreset !== 'free' ? newW / getAspectNum() : Math.max(20, h - dy)
-        x = x + w - newW
-        y = y + h - newH
-        w = newW
-        h = newH
+      } else {
+        // Keep the opposite corner fixed and constrain both edges to the picture.
+        const west = dragType.endsWith('w')
+        const north = dragType.startsWith('n')
+        const anchorX = west ? x + w : x
+        const anchorY = north ? y + h : y
+        const roomW = west ? anchorX : maxW - anchorX
+        const roomH = north ? anchorY : maxH - anchorY
+        w = Math.min(roomW, Math.max(20, w + (west ? -dx : dx)))
+        h = Math.min(roomH, Math.max(20, h + (north ? -dy : dy)))
+        if (aspectPreset !== 'free') {
+          const ratio = getAspectNum()
+          w = Math.min(roomW, roomH * ratio, Math.abs(dx) >= Math.abs(dy) ? w : h * ratio)
+          h = w / ratio
+        }
+        if (west) x = anchorX - w
+        if (north) y = anchorY - h
       }
-      return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }
+      return { x, y, w, h }
     })
     setDragStart(pos)
   }
@@ -169,7 +181,7 @@ export default function CropTool() {
     return a / b
   }
 
-  const onMouseUp = () => setDragging(false)
+  const onPointerUp = () => setDragging(false)
 
   const processAndDownload = useCallback(async () => {
     if (!image) return
@@ -179,8 +191,8 @@ export default function CropTool() {
     const sh = crop.h / displayScale
 
     const canvas = document.createElement('canvas')
-    canvas.width = Math.round(sw)
-    canvas.height = Math.round(sh)
+    canvas.width = Math.max(1, Math.round(sw))
+    canvas.height = Math.max(1, Math.round(sh))
     const ctx = canvas.getContext('2d')
     ctx.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
     const blob = await canvasToBlob(canvas, file.type || 'image/png')
@@ -195,9 +207,9 @@ export default function CropTool() {
   return (
     <Box sx={{ maxWidth: 900, mx: 'auto', display: 'flex', flexDirection: 'column', gap: 3, animation: 'fadeIn 0.35s ease-out' }}>
       <Paper elevation={0} sx={{ p: 2, borderRadius: 3, border: '1px solid', borderColor: 'grey.200', display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>
-        <Select label="Aspect Ratio" value={aspectPreset} onChange={setAspectPreset} options={ASPECT_PRESETS} />
+        <Select label="Aspect Ratio" value={aspectPreset} onChange={changeAspect} options={ASPECT_PRESETS} />
         <Chip
-          label={`${Math.round(crop.w / displayScale)} × ${Math.round(crop.h / displayScale)} px`}
+          label={`${Math.max(1, Math.round(crop.w / displayScale))} × ${Math.max(1, Math.round(crop.h / displayScale))} px`}
           size="small"
           sx={{ bgcolor: '#f9fafb', fontFamily: 'monospace', fontWeight: 500 }}
         />
@@ -213,11 +225,11 @@ export default function CropTool() {
       <Paper elevation={0} sx={{ borderRadius: 3, border: '1px solid', borderColor: 'grey.200', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
         <canvas
           ref={canvasRef}
-          style={{ cursor: 'crosshair' }}
-          onMouseDown={onMouseDown}
-          onMouseMove={onMouseMove}
-          onMouseUp={onMouseUp}
-          onMouseLeave={onMouseUp}
+          style={{ cursor: 'crosshair', maxWidth: '100%', height: 'auto', touchAction: 'none' }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
         />
       </Paper>
     </Box>

@@ -217,7 +217,7 @@ export const EXAMPLES = {
   html: {
     html: '<main class="card">\n  <h1>Hello, playground</h1>\n  <p>Edit the HTML, CSS and JavaScript, then press Run.</p>\n  <button id="count">Clicked 0 times</button>\n</main>',
     css: 'body {\n  font-family: system-ui, sans-serif;\n  display: grid;\n  place-items: center;\n  min-height: 100vh;\n  margin: 0;\n  background: linear-gradient(135deg, #eef2ff, #fdf2f8);\n}\n\n.card {\n  background: #fff;\n  padding: 24px 28px;\n  border-radius: 16px;\n  box-shadow: 0 10px 30px rgb(0 0 0 / 0.08);\n  text-align: center;\n}\n\nbutton {\n  font: inherit;\n  padding: 8px 16px;\n  border: 0;\n  border-radius: 999px;\n  background: #4f46e5;\n  color: #fff;\n  cursor: pointer;\n}',
-    js: "let clicks = 0\nconst button = document.getElementById('count')\n\nbutton.addEventListener('click', () => {\n  clicks++\n  button.textContent = `Clicked ${clicks} time${clicks === 1 ? '' : 's'}`\n  console.log('click number', clicks)\n})",
+    js: "let clicks = 0\nconst button = document.getElementById('count')\n\nbutton?.addEventListener('click', () => {\n  clicks++\n  button.textContent = `Clicked ${clicks} time${clicks === 1 ? '' : 's'}`\n  console.log('click number', clicks)\n})",
   },
   css: {
     html: '<div class="stack">\n  <div class="box">One</div>\n  <div class="box">Two</div>\n  <div class="box">Three</div>\n</div>\n<p class="note">Change the CSS on the left to restyle these boxes.</p>',

@@ -166,3 +166,9 @@ test('the playgrounds do not promise what the sandbox cannot do', async () => {
     assert.ok(entry.guide.features.includes('Sandboxed: cannot reach this page or your files'), id)
   }
 })
+
+
+test('the playground starter script still runs after replacing the example HTML', () => {
+  const run = new Function('document', EXAMPLES.html.js)
+  assert.doesNotThrow(() => run({ getElementById: () => null }))
+})

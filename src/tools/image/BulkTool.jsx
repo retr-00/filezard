@@ -26,6 +26,7 @@ export default function BulkTool() {
         // Skip files that fail to load as images
       }
     }
+    if (!valid.length) throw new Error('No readable images were selected. Try a JPG, PNG or WebP file.')
     setFiles(valid)
     setImages(loaded)
     setResults([])

@@ -30,8 +30,8 @@ export default function WatermarkTool() {
   const handleFile = useCallback(async (files) => {
     const f = files[0]
     if (!f) return
-    setFile(f)
     const img = await loadImage(f)
+    setFile(f)
     setImage(img)
   }, [])
 

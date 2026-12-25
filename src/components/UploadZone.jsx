@@ -4,7 +4,7 @@ import {
   Slider as MuiSlider, TextField, Select as MuiSelect, MenuItem, FormControl,
   InputLabel, Switch, FormControlLabel, ToggleButtonGroup, ToggleButton, Chip, InputAdornment
 } from '@mui/material'
-import CloudUploadIcon from '@mui/icons-material/CloudUpload'
+import { Upload, FolderOpen } from 'lucide-react'
 import CloseIcon from '@mui/icons-material/Close'
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile'
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf'
@@ -48,107 +48,51 @@ export default function UploadZone({ accept, multiple, onFiles, maxFiles, childr
   const [rejected, setRejected] = useState('')
   const inputRef = useRef(null)
 
-  const handleFiles = useCallback((fileList) => {
+  const [opening, setOpening] = useState(false)
+  const handleFiles = useCallback(async (fileList) => {
     const files = Array.from(fileList)
-    if (maxFiles && files.length > maxFiles) {
-      onFiles(files.slice(0, maxFiles))
-    } else {
-      onFiles(files)
+    if (opening || !files.length) return
+    const usable = files.filter(file => matchesAccept(file, accept))
+    if (!usable.length) {
+      setRejected('Choose a supported file. ' + acceptLabel(accept))
+      return
     }
-  }, [onFiles, maxFiles])
-
-  const onDrop = useCallback((e) => {
-    e.preventDefault()
-    setDragOver(false)
-    const dropped = Array.from(e.dataTransfer.files || [])
-    if (!dropped.length) return
-    // The file picker only offers matching files; a drop can bring anything.
-    const usable = dropped.filter(file => matchesAccept(file, accept))
-    const left = dropped.length - usable.length
-    setRejected(left ? `${left === 1 ? 'That file is' : `${left} of those files are`} not a type this tool opens (${acceptLabel(accept).replace(/^Supported: /, '')}).` : '')
-    if (usable.length) handleFiles(usable)
-  }, [handleFiles, accept])
-
-  const onDragOver = useCallback((e) => {
-    e.preventDefault()
-    setDragOver(true)
-  }, [])
-
-  const onDragLeave = useCallback(() => setDragOver(false), [])
+    const limit = multiple ? maxFiles || usable.length : 1
+    const selected = usable.slice(0, limit)
+    setRejected(selected.length < files.length ? 'Some files were skipped. ' + acceptLabel(accept) : '')
+    setOpening(true)
+    try {
+      await onFiles(selected)
+    } catch (error) {
+      setRejected(error?.message || 'Could not open this file. Check that it is a valid file and try again.')
+    } finally {
+      setOpening(false)
+    }
+  }, [accept, maxFiles, multiple, onFiles, opening])
 
   if (children) return children
 
   return (
-    <Paper
-      elevation={0}
-      onClick={() => inputRef.current?.click()}
-      onDrop={onDrop}
-      onDragOver={onDragOver}
-      onDragLeave={onDragLeave}
-      sx={{
-        border: '2px dashed',
-        borderColor: dragOver ? '#e5322d' : '#d0d5dd',
-        bgcolor: dragOver ? '#fef2f2' : '#fafbfc',
-        borderRadius: 4,
-        p: { xs: 5, md: 8 },
-        textAlign: 'center',
-        cursor: 'pointer',
-        transition: 'all 0.25s ease',
-        '&:hover': {
-          borderColor: '#e5322d',
-          bgcolor: '#fef8f8',
-          transform: 'translateY(-2px)',
-          boxShadow: '0 8px 24px rgba(229,50,45,0.08)',
-        },
-      }}
+    <div
+      className={'upload-zone' + (dragOver ? ' dragging' : '')}
+      onClick={() => { if (!opening) inputRef.current?.click() }}
+      onDrop={e => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files) }}
+      onDragOver={e => { e.preventDefault(); setDragOver(true) }}
+      onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget)) setDragOver(false) }}
     >
       <input
-        ref={inputRef}
-        type="file"
-        accept={accept}
-        multiple={multiple}
-        style={{ display: 'none' }}
-        onChange={e => { if (e.target.files.length) handleFiles(e.target.files); e.target.value = '' }}
+        ref={inputRef} type="file" hidden accept={accept} multiple={multiple}
+        onClick={e => e.stopPropagation()}
+        onChange={e => { handleFiles(e.target.files); e.target.value = '' }}
       />
-      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2.5 }}>
-        <Avatar
-          sx={{
-            width: 72, height: 72, bgcolor: '#fde8e8',
-            transition: 'transform 0.2s',
-            '&:hover': { transform: 'scale(1.05)' },
-          }}
-        >
-          <CloudUploadIcon sx={{ fontSize: 32, color: '#e5322d' }} />
-        </Avatar>
-        <Box>
-          <Typography variant="subtitle1" fontWeight={600} color="text.primary" gutterBottom>
-            {label || 'Drop files here or click to browse'}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {acceptLabel(accept)}
-            {multiple ? ' \u2022 Multiple files allowed' : ''}
-          </Typography>
-          {rejected && (
-            <Typography variant="body2" role="alert" sx={{ color: '#b42318', mt: 1 }}>{rejected}</Typography>
-          )}
-        </Box>
-        <Button
-          variant="contained"
-          disableElevation
-          sx={{
-            bgcolor: '#e5322d',
-            textTransform: 'none',
-            fontWeight: 600,
-            px: 4, py: 1.2,
-            borderRadius: 2,
-            fontSize: '0.9rem',
-            '&:hover': { bgcolor: '#c0281f' },
-          }}
-        >
-          Select Files
-        </Button>
-      </Box>
-    </Paper>
+      <span className="upload-icon"><Upload size={27} /></span>
+      <strong>{label || (multiple ? 'Drop files here' : 'Drop a file here')}</strong>
+      <p>{acceptLabel(accept)}{multiple && ' · Multiple files allowed'}</p>
+      {rejected && <p role="alert">{rejected}</p>}
+      <button type="button" disabled={opening}>
+        <FolderOpen size={19} />{opening ? 'Opening…' : multiple ? 'Choose files' : 'Choose file'}
+      </button>
+    </div>
   )
 }
 
@@ -207,7 +151,7 @@ export function FilePreview({ file, onRemove }) {
         </Typography>
       </Box>
       {onRemove && (
-        <IconButton size="small" onClick={onRemove} aria-label={`Remove ${file.name}`} sx={{ color: 'grey.400', '&:hover': { color: '#e5322d', bgcolor: '#fef2f2' } }}>
+        <IconButton size="small" onClick={onRemove} aria-label={`Remove ${file.name}`} sx={{ color: 'grey.400', '&:hover': { color: '#087e63', bgcolor: '#e3f8ef' } }}>
           <CloseIcon fontSize="small" />
         </IconButton>
       )}
@@ -225,13 +169,13 @@ export function DownloadButton({ onClick, label, disabled }) {
       disableElevation
       startIcon={<DownloadIcon />}
       sx={{
-        bgcolor: '#e5322d',
+        bgcolor: '#087e63',
         textTransform: 'none',
         fontWeight: 600,
         py: 1.3,
         borderRadius: 2,
         fontSize: '0.9rem',
-        '&:hover': { bgcolor: '#c0281f' },
+        '&:hover': { bgcolor: '#06614c' },
         '&.Mui-disabled': { bgcolor: '#e0e0e0', color: '#aaa' },
       }}
     >
@@ -253,11 +197,11 @@ export function ProgressBar({ progress, label }) {
         value={progress}
         sx={{
           height: 6, borderRadius: 3, bgcolor: '#e5e7eb',
-          '& .MuiLinearProgress-bar': { bgcolor: '#e5322d', borderRadius: 3 },
+          '& .MuiLinearProgress-bar': { bgcolor: '#087e63', borderRadius: 3 },
         }}
       />
       {progress > 0 && (
-        <Typography variant="caption" fontWeight={600} color="#e5322d" sx={{ display: 'block', textAlign: 'right', mt: 0.5 }}>
+        <Typography variant="caption" fontWeight={600} color="#087e63" sx={{ display: 'block', textAlign: 'right', mt: 0.5 }}>
           {Math.round(progress)}%
         </Typography>
       )}
@@ -273,10 +217,11 @@ export function Slider({ label, value, onChange, min, max, step, suffix }) {
         <Chip
           label={`${value}${suffix || ''}`}
           size="small"
-          sx={{ bgcolor: '#fef2f2', color: '#e5322d', fontWeight: 600, fontSize: '0.75rem', height: 24 }}
+          sx={{ bgcolor: '#e3f8ef', color: '#087e63', fontWeight: 600, fontSize: '0.75rem', height: 24 }}
         />
       </Box>
       <MuiSlider
+        aria-label={label}
         value={value}
         onChange={(_, v) => onChange(v)}
         min={min}
@@ -284,10 +229,10 @@ export function Slider({ label, value, onChange, min, max, step, suffix }) {
         step={step || 1}
         size="small"
         sx={{
-          color: '#e5322d',
+          color: '#087e63',
           '& .MuiSlider-thumb': {
             width: 16, height: 16,
-            '&:hover, &.Mui-focusVisible': { boxShadow: '0 0 0 6px rgba(229,50,45,0.15)' },
+            '&:hover, &.Mui-focusVisible': { boxShadow: '0 0 0 6px rgba(8,126,99,0.15)' },
           },
         }}
       />
@@ -296,10 +241,12 @@ export function Slider({ label, value, onChange, min, max, step, suffix }) {
 }
 
 export function Select({ label, value, onChange, options }) {
+  const labelId = React.useId()
   return (
     <FormControl fullWidth size="small">
-      {label && <InputLabel sx={{ '&.Mui-focused': { color: '#e5322d' } }}>{label}</InputLabel>}
+      {label && <InputLabel id={labelId} sx={{ '&.Mui-focused': { color: '#087e63' } }}>{label}</InputLabel>}
       <MuiSelect
+        labelId={label ? labelId : undefined}
         value={value}
         onChange={e => onChange(e.target.value)}
         label={label}
@@ -307,7 +254,7 @@ export function Select({ label, value, onChange, options }) {
           borderRadius: 2,
           '& .MuiOutlinedInput-notchedOutline': { borderColor: '#ddd' },
           '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#bbb' },
-          '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#e5322d' },
+          '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#087e63' },
         }}
       >
         {options.map(opt => (
@@ -326,8 +273,8 @@ export function Toggle({ label, checked, onChange }) {
           checked={checked}
           onChange={e => onChange(e.target.checked)}
           sx={{
-            '& .MuiSwitch-switchBase.Mui-checked': { color: '#e5322d' },
-            '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#e5322d' },
+            '& .MuiSwitch-switchBase.Mui-checked': { color: '#087e63' },
+            '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#087e63' },
           }}
         />
       }
@@ -354,9 +301,9 @@ export function NumberInput({ label, value, onChange, min, max, suffix }) {
           borderRadius: 2,
           '& fieldset': { borderColor: '#ddd' },
           '&:hover fieldset': { borderColor: '#bbb' },
-          '&.Mui-focused fieldset': { borderColor: '#e5322d' },
+          '&.Mui-focused fieldset': { borderColor: '#087e63' },
         },
-        '& .MuiInputLabel-root.Mui-focused': { color: '#e5322d' },
+        '& .MuiInputLabel-root.Mui-focused': { color: '#087e63' },
       }}
     />
   )
@@ -381,7 +328,7 @@ export function TabGroup({ tabs, activeTab, onTabChange }) {
             color: '#888',
             '&.Mui-selected': {
               bgcolor: '#fff',
-              color: '#e5322d',
+              color: '#087e63',
               boxShadow: '0 1px 4px rgba(0,0,0,0.08)',
               '&:hover': { bgcolor: '#fff' },
             },

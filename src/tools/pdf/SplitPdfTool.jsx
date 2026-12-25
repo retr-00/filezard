@@ -19,6 +19,8 @@ export default function SplitPdfTool() {
     const f = files[0]
     if (!f) return
     setFile(f)
+    setRangeStart(1)
+    setInterval_(1)
     setError('')
     try {
       const count = await getPdfPageCount(f)
@@ -30,8 +32,13 @@ export default function SplitPdfTool() {
     }
   }, [])
 
+  const validPage = n => Number.isInteger(n) && n >= 1 && n <= pageCount
+  const validRange = validPage(rangeStart) && validPage(rangeEnd) && rangeStart <= rangeEnd
+  const validInterval = validPage(interval)
+  const validInput = mode === 'range' ? validRange : validInterval
+
   const splitByRange = useCallback(async () => {
-    if (!file) return
+    if (!file || !validRange) return
     setProcessing(true)
     setError('')
     try {
@@ -51,10 +58,10 @@ export default function SplitPdfTool() {
     } finally {
       setProcessing(false)
     }
-  }, [file, rangeStart, rangeEnd, pageCount])
+  }, [file, rangeStart, rangeEnd, pageCount, validRange])
 
   const splitByInterval = useCallback(async () => {
-    if (!file) return
+    if (!file || !validInterval) return
     setProcessing(true)
     setError('')
     try {
@@ -77,7 +84,7 @@ export default function SplitPdfTool() {
     } finally {
       setProcessing(false)
     }
-  }, [file, interval])
+  }, [file, interval, validInterval])
 
   if (!file) {
     return <UploadZone accept=".pdf" onFiles={handleFile} label="Drop a PDF to split" />
@@ -114,13 +121,20 @@ export default function SplitPdfTool() {
           <NumberInput label="Pages per Split" value={interval} onChange={setInterval_} min={1} max={pageCount} />
         )}
 
+        {pageCount > 0 && !validInput && (
+          <Alert severity="warning" variant="outlined">
+            {mode === 'range' && rangeStart > rangeEnd
+              ? 'Start page must come before or match end page.'
+              : 'Enter whole page numbers from 1 to ' + pageCount + '.'}
+          </Alert>
+        )}
         {processing && <ProgressBar progress={80} label="Splitting..." />}
         {error && <Alert severity="error" variant="outlined">{error}</Alert>}
 
         <DownloadButton
           onClick={mode === 'range' ? splitByRange : splitByInterval}
           label={mode === 'range' ? 'Extract Pages' : 'Split & Download All'}
-          disabled={processing || !pageCount}
+          disabled={processing || !validInput}
         />
       </Paper>
     </Box>

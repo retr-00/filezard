@@ -66,8 +66,9 @@ export default function PrivacyPage() {
           )}
           <P>
             <strong>Settings saved in your browser:</strong> some tools remember your choices on this device
-            using your browser's local storage, for example the cities in the World Clock, your Pomodoro
-            timer settings and a countdown's date. This data never leaves your device, and you can remove it
+            using your browser’s local storage. This includes favorite tool IDs, World Clock cities,
+            timer settings and countdown dates. Recent tool IDs are kept in session storage for this tab.
+            Clear them from Recent at any time. This data never leaves your device, and you can remove it
             by clearing this site's data in your browser settings.
           </P>
         </Section>
@@ -128,10 +129,6 @@ export default function PrivacyPage() {
           <P>
             <strong>Google AdSense</strong> — for displaying advertisements. Google's advertising privacy
             policy applies to ad-related data collection.
-          </P>
-          <P>
-            <strong>Google Fonts</strong> — for loading the Inter typeface. Google Fonts may log access
-            requests (IP address, URL) subject to Google's privacy policy.
           </P>
         </Section>
 

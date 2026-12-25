@@ -290,7 +290,7 @@ export function DownloadTextButton({ text, filename, type = 'text/plain', label 
 }
 
 /** A grid of label/value tiles. stats: [{ label, value, hint? }] */
-export function StatGrid({ stats = [], color = '#e5322d' }) {
+export function StatGrid({ stats = [], color = 'primary.main' }) {
   if (!stats.length) return null
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(150px, 1fr))' }, gap: 1.5 }}>

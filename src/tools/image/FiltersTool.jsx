@@ -3,6 +3,8 @@ import { Paper, Box, Button, Typography, Chip } from '@mui/material'
 import UploadZone, { DownloadButton, Slider } from '../../components/UploadZone'
 import { loadImage, canvasToBlob, downloadBlob } from '../../utils/imageUtils'
 
+import { unsharpMask } from '../../specs/image/image-edit-filters.js'
+
 export default function FiltersTool() {
   const [file, setFile] = useState(null)
   const [image, setImage] = useState(null)
@@ -22,8 +24,8 @@ export default function FiltersTool() {
   const handleFile = useCallback(async (files) => {
     const f = files[0]
     if (!f) return
-    setFile(f)
     const img = await loadImage(f)
+    setFile(f)
     setImage(img)
   }, [])
 
@@ -31,49 +33,7 @@ export default function FiltersTool() {
     setFilters(prev => ({ ...prev, [key]: value }))
   }
 
-  useEffect(() => {
-    if (!image) return
-    const timer = setTimeout(() => {
-      const canvas = document.createElement('canvas')
-      canvas.width = image.naturalWidth
-      canvas.height = image.naturalHeight
-      const ctx = canvas.getContext('2d')
-
-      const filterStr = [
-        `brightness(${filters.brightness}%)`,
-        `contrast(${filters.contrast}%)`,
-        `saturate(${filters.saturation}%)`,
-        `blur(${filters.blur}px)`,
-        `hue-rotate(${filters.hueRotate}deg)`,
-        `sepia(${filters.sepia}%)`,
-        `grayscale(${filters.grayscale}%)`,
-        `invert(${filters.invert}%)`,
-      ].join(' ')
-
-      ctx.filter = filterStr
-      ctx.drawImage(image, 0, 0)
-      setPreviewUrl(canvas.toDataURL())
-    }, 100)
-    return () => clearTimeout(timer)
-  }, [image, filters])
-
-  const resetFilters = () => {
-    setFilters({
-      brightness: 100, contrast: 100, saturation: 100,
-      blur: 0, sharpen: 0, hueRotate: 0, sepia: 0, grayscale: 0, invert: 0,
-    })
-  }
-
-  const presets = [
-    { name: 'Vivid', filters: { brightness: 110, contrast: 120, saturation: 140, blur: 0, sharpen: 0, hueRotate: 0, sepia: 0, grayscale: 0, invert: 0 } },
-    { name: 'B&W', filters: { brightness: 100, contrast: 110, saturation: 0, blur: 0, sharpen: 0, hueRotate: 0, sepia: 0, grayscale: 100, invert: 0 } },
-    { name: 'Warm', filters: { brightness: 105, contrast: 105, saturation: 110, blur: 0, sharpen: 0, hueRotate: -10, sepia: 30, grayscale: 0, invert: 0 } },
-    { name: 'Cool', filters: { brightness: 100, contrast: 105, saturation: 90, blur: 0, sharpen: 0, hueRotate: 20, sepia: 0, grayscale: 0, invert: 0 } },
-    { name: 'Dreamy', filters: { brightness: 115, contrast: 90, saturation: 80, blur: 1, sharpen: 0, hueRotate: 0, sepia: 15, grayscale: 0, invert: 0 } },
-  ]
-
-  const processAndDownload = useCallback(async () => {
-    if (!image) return
+  const renderCanvas = useCallback(() => {
     const canvas = document.createElement('canvas')
     canvas.width = image.naturalWidth
     canvas.height = image.naturalHeight
@@ -89,10 +49,41 @@ export default function FiltersTool() {
       `invert(${filters.invert}%)`,
     ].join(' ')
     ctx.drawImage(image, 0, 0)
+    if (filters.sharpen > 0) {
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height)
+      ctx.putImageData(unsharpMask(pixels, { amount: filters.sharpen / 100 }), 0, 0)
+    }
+    return canvas
+  }, [image, filters])
+
+  useEffect(() => {
+    if (!image) return
+    const timer = setTimeout(() => setPreviewUrl(renderCanvas().toDataURL()), 100)
+    return () => clearTimeout(timer)
+  }, [image, renderCanvas])
+
+  const resetFilters = () => {
+    setFilters({
+      brightness: 100, contrast: 100, saturation: 100,
+      blur: 0, sharpen: 0, hueRotate: 0, sepia: 0, grayscale: 0, invert: 0,
+    })
+  }
+
+  const presets = [
+    { name: 'Vivid', filters: { brightness: 110, contrast: 120, saturation: 140, blur: 0, sharpen: 0, hueRotate: 0, sepia: 0, grayscale: 0, invert: 0 } },
+    { name: 'B&W', filters: { brightness: 100, contrast: 110, saturation: 0, blur: 0, sharpen: 0, hueRotate: 0, sepia: 0, grayscale: 100, invert: 0 } },
+    { name: 'Warm', filters: { brightness: 105, contrast: 105, saturation: 110, blur: 0, sharpen: 0, hueRotate: 350, sepia: 30, grayscale: 0, invert: 0 } },
+    { name: 'Cool', filters: { brightness: 100, contrast: 105, saturation: 90, blur: 0, sharpen: 0, hueRotate: 20, sepia: 0, grayscale: 0, invert: 0 } },
+    { name: 'Dreamy', filters: { brightness: 115, contrast: 90, saturation: 80, blur: 1, sharpen: 0, hueRotate: 0, sepia: 15, grayscale: 0, invert: 0 } },
+  ]
+
+  const processAndDownload = useCallback(async () => {
+    if (!image) return
+    const canvas = renderCanvas()
     const blob = await canvasToBlob(canvas, file.type || 'image/png')
     const ext = file.name.split('.').pop()
     downloadBlob(blob, `filtered.${ext}`)
-  }, [image, filters, file])
+  }, [image, renderCanvas, file])
 
   if (!file) {
     return <UploadZone accept="image/*" onFiles={handleFile} label="Drop an image to apply filters" />
